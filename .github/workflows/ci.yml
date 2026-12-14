@@ -1,0 +1,57 @@
+# Gradle is the production build (Paperweight, Java 25, shadow jar).
+# pom.xml is the legacy Spigot 1.12 / Java 6 build and is not used here.
+#
+# settings.gradle.kts includes SimpleDataLib as a composite build at
+# ../SimpleDataLib. That library is https://github.com/radawson/SimpleDataLib,
+# not clockworx-data.
+
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: "25"
+          distribution: temurin
+
+      - name: Checkout SimpleDataLib
+        run: git clone --depth 1 --branch master https://github.com/radawson/SimpleDataLib.git ../SimpleDataLib
+
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Build plugin JAR
+        # shadowJar is the Mojang-mapped plugin. The build task also increments
+        # the patch version in gradle.properties, so CI does not run it.
+        run: chmod +x gradlew && ./gradlew shadowJar --no-daemon
+
+      - name: Upload plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: HyperConomy
+          path: build/libs/*-all.jar
+          if-no-files-found: error
+          retention-days: 90
