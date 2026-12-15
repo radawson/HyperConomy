@@ -5,7 +5,7 @@ HyperConomy is the all-in-one economy and shop plugin for Minecraft servers. It 
 
 **Requirements:**
 - Paper/Spigot 1.21+ (Paper recommended)
-- Java 21 or later
+- Java 25
 - ServiceIO (for economy integration) or Vault (legacy)
 
 ## Installation
@@ -20,15 +20,20 @@ HyperConomy is the all-in-one economy and shop plugin for Minecraft servers. It 
 
 ### Building from Source
 
+HyperConomy is built with Gradle and Paperweight. The Maven `pom.xml` is the legacy Spigot 1.12 build and is not used. `settings.gradle.kts` includes [SimpleDataLib](https://github.com/radawson/SimpleDataLib) as a composite build, so that repository has to be checked out next to this one.
+
 ```bash
 git clone https://github.com/radawson/HyperConomy.git
+git clone https://github.com/radawson/SimpleDataLib.git
 cd HyperConomy
-./gradlew build
+./gradlew shadowJar
 ```
 
-The built jar will be in `build/libs/` with the `-paper.jar` suffix.
+The usable plugin jar is `build/libs/HyperConomy-<version>-all.jar`. Java 25 is required.
 
-**Note:** HyperConomy uses Gradle with Paperweight for building. Java 21+ is required for development.
+`./gradlew build` also increments the patch version in `gradle.properties`. Use `shadowJar` to produce a jar without changing the version.
+
+GitHub Actions runs this build on pushes to `master` and on pull requests, and uploads the `-all` jar as a build artifact.
 
 
 ## Features
@@ -89,7 +94,7 @@ Comprehensive documentation is available in the `docs/` folder:
 HyperConomy has been modernized with the following improvements:
 
 * **Paper API**: Migrated from deprecated Bukkit/Spigot APIs to modern Paper API
-* **Java 21+**: Updated to require Java 21 for better performance and modern language features
+* **Java 25**: Updated to require Java 25 for better performance and modern language features
 * **Modern Database Stack**: Integrated Hibernate ORM with Flyway migrations for better database management
 * **Connection Pooling**: Uses HikariCP for efficient database connection management
 * **Currency System**: New flexible currency system supporting both item-based and balance-based economies
