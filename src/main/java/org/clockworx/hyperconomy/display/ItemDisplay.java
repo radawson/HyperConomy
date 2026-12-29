@@ -19,6 +19,7 @@ import org.clockworx.hyperconomy.minecraft.HItem;
 import org.clockworx.hyperconomy.minecraft.HLocation;
 import org.clockworx.hyperconomy.minecraft.HMob;
 import org.clockworx.hyperconomy.tradeobject.TradeObject;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class ItemDisplay {
 	
@@ -42,7 +43,7 @@ public class ItemDisplay {
 			values.put("Y", location.getY()+"");
 			values.put("Z", location.getZ()+"");
 			values.put("HYPEROBJECT", name);
-			hc.getSQLWrite().performInsert("hyperconomy_item_displays", values);
+			hc.getSQLWrite().performInsert(TableNames.table("item_displays"), values);
 		}
 	}
 	
@@ -137,7 +138,7 @@ public class ItemDisplay {
 		conditions.put("X", l.getX()+"");
 		conditions.put("Y", l.getY()+"");
 		conditions.put("Z", l.getZ()+"");
-		hc.getSQLWrite().performDelete("hyperconomy_item_displays", conditions);
+		hc.getSQLWrite().performDelete(TableNames.table("item_displays"), conditions);
 		clear();
 	}
 	

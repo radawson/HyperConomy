@@ -14,6 +14,7 @@ import org.clockworx.hyperconomy.event.minecraft.HPlayerJoinEvent;
 import org.clockworx.hyperconomy.event.minecraft.HPlayerQuitEvent;
 import org.clockworx.hyperconomy.minecraft.HLocation;
 import regalowl.simpledatalib.file.FileConfiguration;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class HyperPlayerManager implements HyperEventListener {
 
@@ -89,7 +90,7 @@ public class HyperPlayerManager implements HyperEventListener {
 	private void loadData() {
 		hyperPlayers.clear();
 		uuidIndex.clear();
-		QueryResult playerData = hc.getSQLRead().select("SELECT * FROM hyperconomy_players");
+		QueryResult playerData = hc.getSQLRead().select("SELECT * FROM " + TableNames.table("players"));
 		while (playerData.next()) {
 			HLocation sl = new HLocation(playerData.getString("WORLD"), playerData.getDouble("X"), playerData.getDouble("Y"), playerData.getDouble("Z"));
 			HyperPlayer hplayer = new HyperPlayer(hc, playerData.getString("NAME"), playerData.getString("UUID"), playerData.getString("ECONOMY"), 

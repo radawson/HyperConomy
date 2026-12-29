@@ -13,6 +13,7 @@ import org.clockworx.hyperconomy.event.ShopModificationEvent;
 import org.clockworx.hyperconomy.minecraft.HLocation;
 import org.clockworx.hyperconomy.tradeobject.TradeObject;
 import org.clockworx.hyperconomy.util.LanguageFile;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class ServerShop implements Shop, Comparable<Shop>{
 	
@@ -101,7 +102,7 @@ public class ServerShop implements Shop, Comparable<Shop>{
 		values.put("BANNED_OBJECTS", "");
 		values.put("MESSAGE", "");
 		values.put("TYPE", "server");
-		hc.getSQLWrite().performInsert("hyperconomy_shops", values);
+		hc.getSQLWrite().performInsert(TableNames.table("shops"), values);
 		availableObjects.clear();
 		HyperEconomy he = getHyperEconomy();
 		for (TradeObject ho:he.getTradeObjects()) {
@@ -131,7 +132,7 @@ public class ServerShop implements Shop, Comparable<Shop>{
 		values.put("P1X", x+"");
 		values.put("P1Y", y+"");
 		values.put("P1Z", z+"");
-		hc.getSQLWrite().performUpdate("hyperconomy_shops", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("shops"), values, conditions);
 		hc.getHyperEventHandler().fireEvent(new ShopModificationEvent(this));
 	}
 	public void setPoint2(String world, int x, int y, int z) {
@@ -146,7 +147,7 @@ public class ServerShop implements Shop, Comparable<Shop>{
 		values.put("P2X", x+"");
 		values.put("P2Y", y+"");
 		values.put("P2Z", z+"");
-		hc.getSQLWrite().performUpdate("hyperconomy_shops", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("shops"), values, conditions);
 		hc.getHyperEventHandler().fireEvent(new ShopModificationEvent(this));
 	}
 
@@ -164,7 +165,7 @@ public class ServerShop implements Shop, Comparable<Shop>{
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("NAME", name);
 		values.put("MESSAGE", message);
-		hc.getSQLWrite().performUpdate("hyperconomy_shops", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("shops"), values, conditions);
 		hc.getHyperEventHandler().fireEvent(new ShopModificationEvent(this));
 	}
 	
@@ -179,7 +180,7 @@ public class ServerShop implements Shop, Comparable<Shop>{
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("NAME", name);
 		values.put("WORLD", world);
-		hc.getSQLWrite().performUpdate("hyperconomy_shops", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("shops"), values, conditions);
 		hc.getHyperEventHandler().fireEvent(new ShopModificationEvent(this));
 	}
 	
@@ -188,7 +189,7 @@ public class ServerShop implements Shop, Comparable<Shop>{
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("NAME", this.name);
 		values.put("NAME", name);
-		hc.getSQLWrite().performUpdate("hyperconomy_shops", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("shops"), values, conditions);
 		this.name = name;
 		hc.getHyperEventHandler().fireEvent(new ShopModificationEvent(this));
 	}
@@ -198,7 +199,7 @@ public class ServerShop implements Shop, Comparable<Shop>{
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("NAME", name);
 		values.put("ECONOMY", economy);
-		hc.getSQLWrite().performUpdate("hyperconomy_shops", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("shops"), values, conditions);
 		hc.getHyperEventHandler().fireEvent(new ShopModificationEvent(this));
 	}
 	
@@ -275,7 +276,7 @@ public class ServerShop implements Shop, Comparable<Shop>{
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("NAME", name);
 		values.put("BANNED_OBJECTS", CommonFunctions.implode(unavailable));
-		hc.getSQLWrite().performUpdate("hyperconomy_shops", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("shops"), values, conditions);
 	}
 	
 	public boolean isStocked(TradeObject ho) {
@@ -413,7 +414,7 @@ public class ServerShop implements Shop, Comparable<Shop>{
 	public void deleteShop() {
 		HashMap<String,String> conditions = new HashMap<String,String>();
 		conditions.put("NAME", name);
-		hc.getSQLWrite().performDelete("hyperconomy_shops", conditions);
+		hc.getSQLWrite().performDelete(TableNames.table("shops"), conditions);
 		hc.getHyperShopManager().removeShop(name);
 		deleted = true;
 		hc.getHyperEventHandler().fireEvent(new ShopModificationEvent(this));
@@ -430,7 +431,7 @@ public class ServerShop implements Shop, Comparable<Shop>{
 		} else {
 			values.put("OWNER", "PLAYER:"+owner.getName());
 		}
-		hc.getSQLWrite().performUpdate("hyperconomy_shops", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("shops"), values, conditions);
 	}
 	
 	public ArrayList<HLocation> getShopBlockLocations() {

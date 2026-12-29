@@ -133,6 +133,7 @@ Configure database connection and behavior.
 sql:
   use-mysql: false               # Use MySQL instead of SQLite
   log-sql-statements: false      # Log all SQL statements (debugging)
+  table-prefix: hyperconomy_     # Prefix applied to every HyperConomy table name
   mysql-connection:
     username: default_username    # MySQL username
     port: 3306                    # MySQL port
@@ -146,6 +147,7 @@ sql:
 
 - **use-mysql**: When `true`, uses MySQL. When `false`, uses SQLite (default).
 - **log-sql-statements**: Enable to log all SQL queries (useful for debugging, but verbose).
+- **table-prefix**: Prefix prepended to every HyperConomy table name. The default `hyperconomy_` produces the historical names (`hyperconomy_objects`, `hyperconomy_players`, and so on), so existing SQLite and MySQL installs keep working with no table renames. Include a trailing underscore if you want a separator (`hc_` yields `hc_objects`). Allowed characters are letters, digits, and underscores. An empty value uses unprefixed names such as `objects`. Changing this after tables already exist does not rename those tables.
 - **mysql-connection**: MySQL connection details (only used if `use-mysql: true`).
 
 **Example Configurations:**
@@ -155,6 +157,7 @@ SQLite (Default):
 sql:
   use-mysql: false
   log-sql-statements: false
+  table-prefix: hyperconomy_
 ```
 
 MySQL:
@@ -162,12 +165,28 @@ MySQL:
 sql:
   use-mysql: true
   log-sql-statements: false
+  table-prefix: hyperconomy_
   mysql-connection:
     username: hyperconomy_user
     port: 3306
     password: secure_password_here
     host: db.example.com
     database: hyperconomy
+    usessl: true
+```
+
+Shared MySQL database with a custom prefix:
+```yaml
+sql:
+  use-mysql: true
+  log-sql-statements: false
+  table-prefix: hc_
+  mysql-connection:
+    username: hyperconomy_user
+    port: 3306
+    password: secure_password_here
+    host: db.example.com
+    database: minecraft
     usessl: true
 ```
 

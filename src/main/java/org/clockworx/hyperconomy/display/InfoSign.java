@@ -19,6 +19,7 @@ import org.clockworx.hyperconomy.tradeobject.EnchantmentClass;
 import org.clockworx.hyperconomy.tradeobject.TradeObject;
 import org.clockworx.hyperconomy.tradeobject.TradeObjectType;
 import org.clockworx.hyperconomy.util.LanguageFile;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class InfoSign {
 	private SignType type;
@@ -123,7 +124,7 @@ public class InfoSign {
 		values.put("MULTIPLIER", multiplier+"");
 		values.put("ECONOMY", economy+"");
 		values.put("ECLASS", enchantClass.toString());
-		hc.getSQLWrite().performInsert("hyperconomy_info_signs", values);
+		hc.getSQLWrite().performInsert(TableNames.table("info_signs"), values);
 		if (getSign() == null) {
 			deleteSign();
 			return;
@@ -387,7 +388,7 @@ public class InfoSign {
 		conditions.put("X", loc.getBlockX()+"");
 		conditions.put("Y", loc.getBlockY()+"");
 		conditions.put("Z", loc.getBlockZ()+"");
-		hc.getSQLWrite().performDelete("hyperconomy_info_signs", conditions);
+		hc.getSQLWrite().performDelete(TableNames.table("info_signs"), conditions);
 	}
 	
 	/*

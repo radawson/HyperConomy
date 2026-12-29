@@ -22,6 +22,7 @@ import org.clockworx.hyperconomy.inventory.HItemStack;
 import org.clockworx.hyperconomy.shop.PlayerShop;
 import org.clockworx.hyperconomy.shop.Shop;
 import org.clockworx.hyperconomy.tradeobject.TradeObject;
+import org.clockworx.hyperconomy.util.TableNames;
 
 
 
@@ -95,7 +96,7 @@ public class BasicTradeObject implements TradeObject {
 	
 	@Override
 	public void save() {
-		String statement = "DELETE FROM hyperconomy_objects WHERE NAME = '" + name + "' AND ECONOMY = '" + this.economy + "'";
+		String statement = "DELETE FROM " + TableNames.table("objects") + " WHERE NAME = '" + name + "' AND ECONOMY = '" + this.economy + "'";
 		sw.addToQueue(statement);
 		HashMap<String,String> values = new HashMap<String,String>();
 		values.put("NAME", getName());
@@ -117,7 +118,7 @@ public class BasicTradeObject implements TradeObject {
 		values.put("COMPONENTS", getCompositeData());
 		values.put("DATA_ID", getDataId() + "");
 		values.put("VERSION", getVersion()+"");
-		hc.getSQLWrite().performInsert("hyperconomy_objects", values);
+		hc.getSQLWrite().performInsert(TableNames.table("objects"), values);
 		hc.getDataManager().getEconomy(economy).removeObject(this);
 		hc.getDataManager().getEconomy(economy).addObject(this);
 	}
@@ -148,7 +149,7 @@ public class BasicTradeObject implements TradeObject {
 			compositesRemoved++;
 		}
 		he.removeObject(name);
-		String statement = "DELETE FROM hyperconomy_objects WHERE NAME = '" + name + "' AND ECONOMY = '" + this.economy + "'";
+		String statement = "DELETE FROM " + TableNames.table("objects") + " WHERE NAME = '" + name + "' AND ECONOMY = '" + this.economy + "'";
 		sw.addToQueue(statement);
 		fireModificationEvent(TradeObjectModificationType.DELETED);
 		if (compositesRemoved > 0) hc.restart();
@@ -329,7 +330,7 @@ public class BasicTradeObject implements TradeObject {
 	@Override
 	public void setName(String name) {
 		hc.getDataManager().getEconomyIB(economy).removeObject(this);
-		String statement = "UPDATE hyperconomy_objects SET NAME='" + name + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET NAME='" + name + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		this.name = name;
 		hc.getDataManager().getEconomyIB(economy).addObject(this);
@@ -338,7 +339,7 @@ public class BasicTradeObject implements TradeObject {
 	@Override
 	public void setDisplayName(String displayName) {
 		hc.getDataManager().getEconomyIB(economy).removeObject(this);
-		String statement = "UPDATE hyperconomy_objects SET DISPLAY_NAME='" + displayName + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET DISPLAY_NAME='" + displayName + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		this.displayName = displayName;
 		hc.getDataManager().getEconomyIB(economy).addObject(this);
@@ -351,7 +352,7 @@ public class BasicTradeObject implements TradeObject {
 		for (String cAlias:newAliases) {
 			aliases.add(cAlias);
 		}
-		String statement = "UPDATE hyperconomy_objects SET ALIASES='" + getAliasesString() + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET ALIASES='" + getAliasesString() + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		hc.getDataManager().getEconomyIB(economy).addObject(this);
 		fireModificationEvent(TradeObjectModificationType.ALIASES);
@@ -361,7 +362,7 @@ public class BasicTradeObject implements TradeObject {
 		if (aliases.contains(addAlias)) {return;}
 		hc.getDataManager().getEconomyIB(economy).removeObject(this);
 		aliases.add(addAlias);
-		String statement = "UPDATE hyperconomy_objects SET ALIASES='" + getAliasesString() + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET ALIASES='" + getAliasesString() + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		hc.getDataManager().getEconomyIB(economy).addObject(this);
 		fireModificationEvent(TradeObjectModificationType.ALIASES);
@@ -371,7 +372,7 @@ public class BasicTradeObject implements TradeObject {
 		if (!aliases.contains(removeAlias)) {return;}
 		hc.getDataManager().getEconomyIB(economy).removeObject(this);
 		aliases.remove(removeAlias);
-		String statement = "UPDATE hyperconomy_objects SET ALIASES='" + getAliasesString() + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET ALIASES='" + getAliasesString() + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		hc.getDataManager().getEconomyIB(economy).addObject(this);
 		fireModificationEvent(TradeObjectModificationType.ALIASES);
@@ -382,7 +383,7 @@ public class BasicTradeObject implements TradeObject {
 		for (String cCat:newCategories) {
 			categories.add(cCat);
 		}
-		String statement = "UPDATE hyperconomy_objects SET CATEGORIES='" + getCategoriesString() + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET CATEGORIES='" + getCategoriesString() + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		fireModificationEvent(TradeObjectModificationType.CATEGORIES);
 	}
@@ -390,7 +391,7 @@ public class BasicTradeObject implements TradeObject {
 	public void addCategory(String category) {
 		if (categories.contains(category)) {return;}
 		categories.add(category);
-		String statement = "UPDATE hyperconomy_objects SET CATEGORIES='" + getCategoriesString() + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET CATEGORIES='" + getCategoriesString() + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		fireModificationEvent(TradeObjectModificationType.CATEGORIES);
 	}
@@ -398,7 +399,7 @@ public class BasicTradeObject implements TradeObject {
 	public void removeCategory(String category) {
 		if (!categories.contains(category)) {return;}
 		categories.remove(category);
-		String statement = "UPDATE hyperconomy_objects SET CATEGORIES='" + getCategoriesString() + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET CATEGORIES='" + getCategoriesString() + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		fireModificationEvent(TradeObjectModificationType.CATEGORIES);
 	}
@@ -408,35 +409,35 @@ public class BasicTradeObject implements TradeObject {
 	}
 	@Override
 	public void setEconomy(String economy) {
-		String statement = "UPDATE hyperconomy_objects SET ECONOMY='" + economy + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + this.economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET ECONOMY='" + economy + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + this.economy + "'";
 		sw.addToQueue(statement);
 		this.economy = economy;
 		fireModificationEvent(TradeObjectModificationType.ECONOMY);
 	}
 	@Override
 	public void setType(TradeObjectType type) {
-		String statement = "UPDATE hyperconomy_objects SET TYPE='" + type.toString() + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET TYPE='" + type.toString() + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		this.type = type;
 		fireModificationEvent(TradeObjectModificationType.TYPE);
 	}
 	@Override
 	public void setValue(double value) {
-		String statement = "UPDATE hyperconomy_objects SET VALUE='" + value + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET VALUE='" + value + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		this.value = value;
 		fireModificationEvent(TradeObjectModificationType.VALUE);
 	}
 	@Override
 	public void setStatic(boolean isStatic) {
-		String statement = "UPDATE hyperconomy_objects SET STATIC='" + isStatic + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET STATIC='" + isStatic + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		this.isstatic = isStatic;
 		fireModificationEvent(TradeObjectModificationType.USE_STATIC_PRICE);
 	}
 	@Override
 	public void setStaticPrice(double staticprice) {
-		String statement = "UPDATE hyperconomy_objects SET STATICPRICE='" + staticprice + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET STATICPRICE='" + staticprice + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		this.staticprice = staticprice;
 		fireModificationEvent(TradeObjectModificationType.STATIC_PRICE);
@@ -444,49 +445,49 @@ public class BasicTradeObject implements TradeObject {
 	@Override
 	public void setStock(double stock) {
 		if (stock < 0.0) {stock = 0.0;}
-		String statement = "UPDATE hyperconomy_objects SET STOCK='" + stock + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET STOCK='" + stock + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		this.stock = stock;
 		fireModificationEvent(TradeObjectModificationType.STOCK);
 	}
 	@Override
 	public void setMedian(double median) {
-		String statement = "UPDATE hyperconomy_objects SET MEDIAN='" + median + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET MEDIAN='" + median + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		this.median = median;
 		fireModificationEvent(TradeObjectModificationType.MEDIAN);
 	}
 	@Override
 	public void setUseInitialPricing(boolean initiation) {
-		String statement = "UPDATE hyperconomy_objects SET INITIATION='" + initiation + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET INITIATION='" + initiation + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		this.initiation = initiation;
 		fireModificationEvent(TradeObjectModificationType.USE_INITIAL_PRICING);
 	}
 	@Override
 	public void setStartPrice(double startprice) {
-		String statement = "UPDATE hyperconomy_objects SET STARTPRICE='" + startprice + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET STARTPRICE='" + startprice + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		this.startprice = startprice;
 		fireModificationEvent(TradeObjectModificationType.START_PRICE);
 	}
 	@Override
 	public void setCeiling(double ceiling) {
-		String statement = "UPDATE hyperconomy_objects SET CEILING='" + ceiling + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET CEILING='" + ceiling + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		this.ceiling = ceiling;
 		fireModificationEvent(TradeObjectModificationType.CEILING);
 	}
 	@Override
 	public void setFloor(double floor) {
-		String statement = "UPDATE hyperconomy_objects SET FLOOR='" + floor + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET FLOOR='" + floor + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		this.floor = floor;
 		fireModificationEvent(TradeObjectModificationType.FLOOR);
 	}
 	@Override
 	public void setMaxStock(double maxstock) {
-		String statement = "UPDATE hyperconomy_objects SET MAXSTOCK='" + maxstock + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET MAXSTOCK='" + maxstock + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		this.maxstock = maxstock;
 		fireModificationEvent(TradeObjectModificationType.MAX_STOCK);
@@ -494,7 +495,7 @@ public class BasicTradeObject implements TradeObject {
 	@Override
 	public void setVersion(double version) {
 		version = CommonFunctions.twoDecimals(version);
-		String statement = "UPDATE hyperconomy_objects SET VERSION='" + version + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET VERSION='" + version + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		this.version = version;
 		fireModificationEvent(TradeObjectModificationType.VERSION);
@@ -502,7 +503,7 @@ public class BasicTradeObject implements TradeObject {
 	@Override
 	public void setCompositeData(String compositeData) {
 		this.compositeData = compositeData;
-		String statement = "UPDATE hyperconomy_objects SET COMPONENTS='" + compositeData + "' WHERE NAME = '"+this.name+"' AND ECONOMY = '"+this.economy+"' ";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET COMPONENTS='" + compositeData + "' WHERE NAME = '"+this.name+"' AND ECONOMY = '"+this.economy+"' ";
 		hc.getSQLWrite().addToQueue(statement);
 		this.components.clear();
 		HashMap<String,String> tempComponents = CommonFunctions.explodeMap(compositeData);
@@ -529,7 +530,7 @@ public class BasicTradeObject implements TradeObject {
 		if (newDataId == null) newDataId = hc.getDataManager().addItemDataString(data);
 		this.objectData = data;
 		this.objectDataId = newDataId;
-		String statement = "UPDATE hyperconomy_objects SET DATA_ID='" + newDataId + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET DATA_ID='" + newDataId + "' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		fireModificationEvent(TradeObjectModificationType.DATA);
 	}
@@ -539,7 +540,7 @@ public class BasicTradeObject implements TradeObject {
 		if (newData == null) return;
 		this.objectDataId = id;
 		this.objectData = newData;
-		String statement = "UPDATE hyperconomy_objects SET DATA_ID='" + id + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET DATA_ID='" + id + "' WHERE NAME = '" + name + "' AND ECONOMY = '" + economy + "'";
 		sw.addToQueue(statement);
 		fireModificationEvent(TradeObjectModificationType.DATA);
 	}
@@ -764,7 +765,7 @@ public class BasicTradeObject implements TradeObject {
 		for (TradeObject to:getDependentObjects()) {
 			to.removeCompositeNature();
 		}
-		String statement = "UPDATE hyperconomy_objects SET COMPONENTS = '' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + this.economy + "'";
+		String statement = "UPDATE " + TableNames.table("objects") + " SET COMPONENTS = '' WHERE NAME = '" + this.name + "' AND ECONOMY = '" + this.economy + "'";
 		hc.getSQLWrite().addToQueue(statement);
 	}
 	

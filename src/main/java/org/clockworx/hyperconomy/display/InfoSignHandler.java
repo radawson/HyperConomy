@@ -20,6 +20,7 @@ import org.clockworx.hyperconomy.minecraft.HLocation;
 import org.clockworx.hyperconomy.minecraft.HSign;
 import org.clockworx.hyperconomy.tradeobject.EnchantmentClass;
 import org.clockworx.hyperconomy.tradeobject.TradeObject;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class InfoSignHandler implements HyperEventListener {
 
@@ -49,7 +50,7 @@ public class InfoSignHandler implements HyperEventListener {
 		new Thread(new Runnable() {
 			public void run() {
 				SQLRead sr = hc.getSQLRead();
-				dbData = sr.select("SELECT * FROM hyperconomy_info_signs");
+				dbData = sr.select("SELECT * FROM " + TableNames.table("info_signs"));
 				hc.getMC().runTask(new Runnable() {
 					public void run() {
 						while (dbData.next()) {

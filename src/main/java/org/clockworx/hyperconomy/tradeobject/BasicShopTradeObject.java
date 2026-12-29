@@ -11,6 +11,7 @@ import org.clockworx.hyperconomy.event.TradeObjectModificationEvent;
 import org.clockworx.hyperconomy.event.TradeObjectModificationType;
 import org.clockworx.hyperconomy.inventory.HItemStack;
 import org.clockworx.hyperconomy.shop.PlayerShop;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class BasicShopTradeObject extends BasicTradeObject implements TradeObject {
 
@@ -42,7 +43,7 @@ public class BasicShopTradeObject extends BasicTradeObject implements TradeObjec
 		HashMap<String,String> conditions = new HashMap<String,String>();
 		conditions.put("HYPEROBJECT", hyperObject);
 		conditions.put("SHOP", playerShop);
-		hc.getSQLWrite().performDelete("hyperconomy_shop_objects", conditions);
+		hc.getSQLWrite().performDelete(TableNames.table("shop_objects"), conditions);
 		HashMap<String,String> values = new HashMap<String,String>();
 		values.put("SHOP", playerShop);
 		values.put("HYPEROBJECT", hyperObject);
@@ -51,7 +52,7 @@ public class BasicShopTradeObject extends BasicTradeObject implements TradeObjec
 		values.put("SELL_PRICE", getShopObjectSellPrice()+"");
 		values.put("MAX_STOCK", getShopObjectMaxStock()+"");
 		values.put("STATUS", getShopObjectStatus()+"");
-		hc.getSQLWrite().performInsert("hyperconomy_shop_objects", values);
+		hc.getSQLWrite().performInsert(TableNames.table("shop_objects"), values);
 	}
 	
 	@Override
@@ -97,7 +98,7 @@ public class BasicShopTradeObject extends BasicTradeObject implements TradeObjec
 	}
 	@Override
 	public void setParentTradeObject(String to) {
-		WriteStatement ws = new WriteStatement("UPDATE hyperconomy_shop_objects SET HYPEROBJECT=? WHERE SHOP=? AND HYPEROBJECT=?", hc.getSimpleDataLib());
+		WriteStatement ws = new WriteStatement("UPDATE " + TableNames.table("shop_objects") + " SET HYPEROBJECT=? WHERE SHOP=? AND HYPEROBJECT=?", hc.getSimpleDataLib());
 		ws.addParameter(to);
 		ws.addParameter(playerShop);
 		ws.addParameter(hyperObject);
@@ -111,7 +112,7 @@ public class BasicShopTradeObject extends BasicTradeObject implements TradeObjec
 	}
 	@Override
 	public void setShopObjectShop(String playerShop) {
-		WriteStatement ws = new WriteStatement("UPDATE hyperconomy_shop_objects SET SHOP=? WHERE SHOP=? AND HYPEROBJECT=?", hc.getSimpleDataLib());
+		WriteStatement ws = new WriteStatement("UPDATE " + TableNames.table("shop_objects") + " SET SHOP=? WHERE SHOP=? AND HYPEROBJECT=?", hc.getSimpleDataLib());
 		ws.addParameter(playerShop);
 		ws.addParameter(this.playerShop);
 		ws.addParameter(hyperObject);
@@ -126,7 +127,7 @@ public class BasicShopTradeObject extends BasicTradeObject implements TradeObjec
 		} else {
 			if (stock < 0.0) {stock = 0.0;}
 			this.stock = stock;
-			WriteStatement ws = new WriteStatement("UPDATE hyperconomy_shop_objects SET QUANTITY=? WHERE SHOP=? AND HYPEROBJECT=?", hc.getSimpleDataLib());
+			WriteStatement ws = new WriteStatement("UPDATE " + TableNames.table("shop_objects") + " SET QUANTITY=? WHERE SHOP=? AND HYPEROBJECT=?", hc.getSimpleDataLib());
 			ws.addParameter(stock);
 			ws.addParameter(playerShop);
 			ws.addParameter(hyperObject);
@@ -137,7 +138,7 @@ public class BasicShopTradeObject extends BasicTradeObject implements TradeObjec
 	@Override
 	public void setShopObjectBuyPrice(double buyPrice) {
 		this.buyPrice = buyPrice;
-		WriteStatement ws = new WriteStatement("UPDATE hyperconomy_shop_objects SET BUY_PRICE=? WHERE SHOP=? AND HYPEROBJECT=?", hc.getSimpleDataLib());
+		WriteStatement ws = new WriteStatement("UPDATE " + TableNames.table("shop_objects") + " SET BUY_PRICE=? WHERE SHOP=? AND HYPEROBJECT=?", hc.getSimpleDataLib());
 		ws.addParameter(buyPrice);
 		ws.addParameter(playerShop);
 		ws.addParameter(hyperObject);
@@ -147,7 +148,7 @@ public class BasicShopTradeObject extends BasicTradeObject implements TradeObjec
 	@Override
 	public void setShopObjectSellPrice(double sellPrice) {
 		this.sellPrice = sellPrice;
-		WriteStatement ws = new WriteStatement("UPDATE hyperconomy_shop_objects SET SELL_PRICE=? WHERE SHOP=? AND HYPEROBJECT=?", hc.getSimpleDataLib());
+		WriteStatement ws = new WriteStatement("UPDATE " + TableNames.table("shop_objects") + " SET SELL_PRICE=? WHERE SHOP=? AND HYPEROBJECT=?", hc.getSimpleDataLib());
 		ws.addParameter(sellPrice);
 		ws.addParameter(playerShop);
 		ws.addParameter(hyperObject);
@@ -157,7 +158,7 @@ public class BasicShopTradeObject extends BasicTradeObject implements TradeObjec
 	@Override
 	public void setShopObjectMaxStock(int maxStock) {
 		this.maxStock = maxStock;
-		WriteStatement ws = new WriteStatement("UPDATE hyperconomy_shop_objects SET MAX_STOCK=? WHERE SHOP=? AND HYPEROBJECT=?", hc.getSimpleDataLib());
+		WriteStatement ws = new WriteStatement("UPDATE " + TableNames.table("shop_objects") + " SET MAX_STOCK=? WHERE SHOP=? AND HYPEROBJECT=?", hc.getSimpleDataLib());
 		ws.addParameter(maxStock);
 		ws.addParameter(playerShop);
 		ws.addParameter(hyperObject);
@@ -167,7 +168,7 @@ public class BasicShopTradeObject extends BasicTradeObject implements TradeObjec
 	@Override
 	public void setShopObjectStatus(TradeObjectStatus status) {
 		this.status = status;
-		WriteStatement ws = new WriteStatement("UPDATE hyperconomy_shop_objects SET STATUS=? WHERE SHOP=? AND HYPEROBJECT=?", hc.getSimpleDataLib());
+		WriteStatement ws = new WriteStatement("UPDATE " + TableNames.table("shop_objects") + " SET STATUS=? WHERE SHOP=? AND HYPEROBJECT=?", hc.getSimpleDataLib());
 		ws.addParameter(status.toString());
 		ws.addParameter(playerShop);
 		ws.addParameter(hyperObject);

@@ -74,6 +74,7 @@ GitHub Actions runs this build on pushes to `master` and on pull requests, and u
 
 ### Technical Features
 * **Database Support**: MySQL, SQLite, and PostgreSQL support via Hibernate
+* **Configurable Table Prefix**: `sql.table-prefix` defaults to `hyperconomy_`, preserving existing table names
 * **Modern Architecture**: Built on Paper API with modern Java patterns
 * **Shopkeepers Integration**: Compatible with Shopkeepers plugin
 * **Migration System**: Automatic database migrations using Flyway

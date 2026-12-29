@@ -25,6 +25,7 @@ import org.clockworx.hyperconomy.event.minecraft.HPlayerDropItemEvent;
 import org.clockworx.hyperconomy.minecraft.HBlock;
 import org.clockworx.hyperconomy.minecraft.HItem;
 import org.clockworx.hyperconomy.minecraft.HLocation;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class ItemDisplayHandler implements HyperEventListener {
 	
@@ -56,7 +57,7 @@ public class ItemDisplayHandler implements HyperEventListener {
 			new Thread(new Runnable() {
 				public void run() {
 					SQLRead sr = hc.getSQLRead();
-					dbData = sr.select("SELECT * FROM hyperconomy_item_displays");
+					dbData = sr.select("SELECT * FROM " + TableNames.table("item_displays"));
 					hc.getMC().runTask(new Runnable() {
 						public void run() {
 							while (dbData.next()) {

@@ -13,6 +13,7 @@ import org.clockworx.hyperconomy.inventory.HInventory;
 import org.clockworx.hyperconomy.inventory.HItemStack;
 import org.clockworx.hyperconomy.tradeobject.TradeObject;
 import org.clockworx.hyperconomy.util.Backup;
+import org.clockworx.hyperconomy.util.TableNames;
 
 
 public class Hcdata extends BaseCommand implements HyperCommand {
@@ -45,7 +46,7 @@ public class Hcdata extends BaseCommand implements HyperCommand {
 					new Thread(new Runnable() {
 						public void run() {
 							for (String table:tables) {
-								QueryResult data = hc.getSQLRead().select("SELECT * FROM hyperconomy_" + table);
+								QueryResult data = hc.getSQLRead().select("SELECT * FROM " + TableNames.table(table));
 								String path = folderPath + File.separator + "import_export" + File.separator + table + ".csv";
 								hc.getFileTools().writeCSV(data, path);
 							}
@@ -60,7 +61,7 @@ public class Hcdata extends BaseCommand implements HyperCommand {
 				}
 				new Thread(new Runnable() {
 					public void run() {
-						QueryResult data = hc.getSQLRead().select("SELECT * FROM hyperconomy_" + table);
+						QueryResult data = hc.getSQLRead().select("SELECT * FROM " + TableNames.table(table));
 						ft.makeFolder(folderPath + File.separator + "import_export");
 						String path = folderPath + File.separator + "import_export" + File.separator + table + ".csv";
 						hc.getFileTools().writeCSV(data, path);
@@ -80,13 +81,13 @@ public class Hcdata extends BaseCommand implements HyperCommand {
 						if (!ft.fileExists(path)) {continue;}
 						QueryResult qr = hc.getFileTools().readCSV(path);
 						ArrayList<String> columns = qr.getColumnNames();
-						hc.getSQLWrite().addToQueue("DELETE FROM hyperconomy_" + table);
+						hc.getSQLWrite().addToQueue("DELETE FROM " + TableNames.table(table));
 						while (qr.next()) {
 							HashMap<String, String> values = new HashMap<String, String>();
 							for (String column : columns) {
 								values.put(column, qr.getString(column));
 							}
-							hc.getSQLWrite().performInsert("hyperconomy_" + table, values);
+							hc.getSQLWrite().performInsert(TableNames.table(table), values);
 						}
 					}
 					data.addResponse(L.get("CSVS_IMPORTED"));
@@ -105,13 +106,13 @@ public class Hcdata extends BaseCommand implements HyperCommand {
 				}
 				QueryResult qr = hc.getFileTools().readCSV(path);
 				ArrayList<String> columns = qr.getColumnNames();
-				hc.getSQLWrite().addToQueue("DELETE FROM hyperconomy_" + table);
+				hc.getSQLWrite().addToQueue("DELETE FROM " + TableNames.table(table));
 				while (qr.next()) {
 					HashMap<String, String> values = new HashMap<String, String>();
 					for (String column : columns) {
 						values.put(column, qr.getString(column));
 					}
-					hc.getSQLWrite().performInsert("hyperconomy_" + table, values);
+					hc.getSQLWrite().performInsert(TableNames.table(table), values);
 				}
 				data.addResponse(L.get("CSV_IMPORTED"));
 				hc.restart();
@@ -203,16 +204,16 @@ public class Hcdata extends BaseCommand implements HyperCommand {
 				data.addResponse(L.get("HCDATA_UPDATEITEMS_INVALID"));
 			}
 		} else if (args[0].equalsIgnoreCase("clearhistory")) {
-			String statement = "DELETE FROM hyperconomy_history";
+			String statement = "DELETE FROM " + TableNames.table("history");
 			hc.getSQLWrite().addToQueue(statement);
 			data.addResponse(L.get("HCCLEARHISTORY_CLEARED"));
 		} else if (args[0].equalsIgnoreCase("clearlogs")) {
 			if (hc.getConf().getBoolean("enable-feature.automatic-backups")) {
 				new Backup(hc);
 			}
-			String statement = "DELETE FROM hyperconomy_audit_log";
+			String statement = "DELETE FROM " + TableNames.table("audit_log");
 			hc.getSQLWrite().addToQueue(statement);
-			statement = "DELETE FROM hyperconomy_log";
+			statement = "DELETE FROM " + TableNames.table("log");
 			hc.getSQLWrite().addToQueue(statement);
 			data.addResponse(L.get("LOGS_CLEARED"));
 		} else if (args[0].equalsIgnoreCase("compactdb")) {

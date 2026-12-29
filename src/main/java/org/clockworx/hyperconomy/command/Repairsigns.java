@@ -19,6 +19,7 @@ import org.clockworx.hyperconomy.minecraft.HLocation;
 import org.clockworx.hyperconomy.minecraft.HSign;
 import org.clockworx.hyperconomy.tradeobject.EnchantmentClass;
 import org.clockworx.hyperconomy.tradeobject.TradeObject;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class Repairsigns extends BaseCommand implements HyperCommand {
 	
@@ -87,7 +88,7 @@ public class Repairsigns extends BaseCommand implements HyperCommand {
 										conditions.put("X", loc.getX()+"");
 										conditions.put("Y", loc.getY()+"");
 										conditions.put("Z", loc.getZ()+"");
-										hc.getSQLWrite().performDelete("hyperconomy_info_signs", conditions);
+										hc.getSQLWrite().performDelete(TableNames.table("info_signs"), conditions);
 										HashMap<String,String> values = new HashMap<String,String>();
 										values.put("WORLD", loc.getWorld());
 										values.put("X", loc.getX()+"");
@@ -104,7 +105,7 @@ public class Repairsigns extends BaseCommand implements HyperCommand {
 											eclass = EnchantmentClass.NONE.toString();
 										}
 										values.put("ECLASS", eclass);
-										hc.getSQLWrite().performInsert("hyperconomy_info_signs", values);
+										hc.getSQLWrite().performInsert(TableNames.table("info_signs"), values);
 										signsRepaired++;
 									}
 								}

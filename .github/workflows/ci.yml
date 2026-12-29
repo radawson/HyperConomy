@@ -46,7 +46,7 @@ jobs:
       - name: Build plugin JAR
         # shadowJar is the Mojang-mapped plugin. The build task also increments
         # the patch version in gradle.properties, so CI does not run it.
-        run: chmod +x gradlew && ./gradlew shadowJar --no-daemon
+        run: chmod +x gradlew && ./gradlew test shadowJar --no-daemon
 
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v4

@@ -41,6 +41,7 @@ import org.clockworx.hyperconomy.transaction.PlayerTransaction;
 import org.clockworx.hyperconomy.transaction.TransactionResponse;
 import org.clockworx.hyperconomy.transaction.TransactionType;
 import org.clockworx.hyperconomy.util.LanguageFile;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class ChestShopHandler implements HyperEventListener {
 
@@ -70,7 +71,7 @@ public class ChestShopHandler implements HyperEventListener {
 			new Thread(new Runnable() {
 				public void run() {
 					SQLRead sr = hc.getSQLRead();
-					QueryResult dbData = sr.select("SELECT * FROM hyperconomy_chest_shops");
+					QueryResult dbData = sr.select("SELECT * FROM " + TableNames.table("chest_shops"));
 					while (dbData.next()) {
 						String w = dbData.getString("WORLD");
 						int x = dbData.getInt("X");
@@ -82,7 +83,7 @@ public class ChestShopHandler implements HyperEventListener {
 						chestShops.put(l, new ChestShop(hc, l, owner, priceIncrement));
 					}
 					dbData.close();
-					dbData = sr.select("SELECT * FROM hyperconomy_chest_shop_items csi INNER JOIN hyperconomy_object_data od ON csi.DATA_ID = od.ID");
+					dbData = sr.select("SELECT * FROM " + TableNames.table("chest_shop_items") + " csi INNER JOIN " + TableNames.table("object_data") + " od ON csi.DATA_ID = od.ID");
 					while (dbData.next()) {
 						String chestId = dbData.getString("CHEST_ID");
 						int dataId = dbData.getInt("DATA_ID");

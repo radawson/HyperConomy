@@ -8,6 +8,7 @@ import org.clockworx.hyperconomy.HyperConomy;
 import org.clockworx.hyperconomy.HyperEconomy;
 import org.clockworx.hyperconomy.event.HyperBankModificationEvent;
 import org.clockworx.hyperconomy.shop.Shop;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class HyperBank implements HyperAccount {
 
@@ -30,7 +31,7 @@ public class HyperBank implements HyperAccount {
 		if (owner != null) {
 			owners.add(owner.getName().toLowerCase());
 		}
-		WriteStatement ws = new WriteStatement("INSERT INTO hyperconomy_banks (NAME, BALANCE, OWNERS, MEMBERS) VALUES (?,?,?,?)",hc.getSimpleDataLib());
+		WriteStatement ws = new WriteStatement("INSERT INTO " + TableNames.table("banks") + " (NAME, BALANCE, OWNERS, MEMBERS) VALUES (?,?,?,?)",hc.getSimpleDataLib());
 		ws.addParameter(name);
 		ws.addParameter(0.0);
 		if (owner != null) {
@@ -56,7 +57,7 @@ public class HyperBank implements HyperAccount {
 	}
 	
 	public void delete() {
-		WriteStatement ws = new WriteStatement("DELETE FROM hyperconomy_banks WHERE NAME=?",hc.getSimpleDataLib());
+		WriteStatement ws = new WriteStatement("DELETE FROM " + TableNames.table("banks") + " WHERE NAME=?",hc.getSimpleDataLib());
 		ws.addParameter(name);
 		hc.getSQLWrite().addToQueue(ws);
 		hc.getDataManager().getHyperBankManager().removeHyperBank(this);
@@ -101,7 +102,7 @@ public class HyperBank implements HyperAccount {
 
 	@Override
 	public void setName(String newName) {
-		WriteStatement ws = new WriteStatement("UPDATE hyperconomy_banks SET NAME=? WHERE NAME=?",hc.getSimpleDataLib());
+		WriteStatement ws = new WriteStatement("UPDATE " + TableNames.table("banks") + " SET NAME=? WHERE NAME=?",hc.getSimpleDataLib());
 		ws.addParameter(newName);
 		ws.addParameter(this.name);
 		hc.getSQLWrite().addToQueue(ws);
@@ -124,7 +125,7 @@ public class HyperBank implements HyperAccount {
 	@Override
 	public void setBalance(double balance) {
 		this.balance = balance;
-		WriteStatement ws = new WriteStatement("UPDATE hyperconomy_banks SET BALANCE=? WHERE NAME=?",hc.getSimpleDataLib());
+		WriteStatement ws = new WriteStatement("UPDATE " + TableNames.table("banks") + " SET BALANCE=? WHERE NAME=?",hc.getSimpleDataLib());
 		ws.addParameter(this.balance);
 		ws.addParameter(this.name);
 		hc.getSQLWrite().addToQueue(ws);
@@ -228,13 +229,13 @@ public class HyperBank implements HyperAccount {
 	}
 
 	private void saveOwners() {
-		WriteStatement ws = new WriteStatement("UPDATE hyperconomy_banks SET OWNERS=? WHERE NAME=?",hc.getSimpleDataLib());
+		WriteStatement ws = new WriteStatement("UPDATE " + TableNames.table("banks") + " SET OWNERS=? WHERE NAME=?",hc.getSimpleDataLib());
 		ws.addParameter(CommonFunctions.implode(owners));
 		ws.addParameter(this.name);
 		hc.getSQLWrite().addToQueue(ws);
 	}
 	private void saveMembers() {
-		WriteStatement ws = new WriteStatement("UPDATE hyperconomy_banks SET MEMBERS=? WHERE NAME=?",hc.getSimpleDataLib());
+		WriteStatement ws = new WriteStatement("UPDATE " + TableNames.table("banks") + " SET MEMBERS=? WHERE NAME=?",hc.getSimpleDataLib());
 		ws.addParameter(CommonFunctions.implode(members));
 		ws.addParameter(this.name);
 		hc.getSQLWrite().addToQueue(ws);

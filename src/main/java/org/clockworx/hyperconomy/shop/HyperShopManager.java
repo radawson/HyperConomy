@@ -13,6 +13,7 @@ import org.clockworx.hyperconomy.event.HyperEvent;
 import org.clockworx.hyperconomy.event.HyperEventListener;
 import org.clockworx.hyperconomy.minecraft.HLocation;
 import regalowl.simpledatalib.file.FileConfiguration;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class HyperShopManager implements HyperEventListener {
 	
@@ -51,7 +52,7 @@ public class HyperShopManager implements HyperEventListener {
 	
 	private void loadData() {
 		shops.clear();
-		QueryResult shopData = hc.getSQLRead().select("SELECT * FROM hyperconomy_shops");
+		QueryResult shopData = hc.getSQLRead().select("SELECT * FROM " + TableNames.table("shops"));
 		while (shopData.next()) {
 			String type = shopData.getString("TYPE");
 			HyperAccount owner = hc.getDataManager().getAccount(shopData.getString("OWNER"));

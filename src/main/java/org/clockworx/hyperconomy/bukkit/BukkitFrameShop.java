@@ -22,6 +22,7 @@ import org.clockworx.hyperconomy.tradeobject.TradeObject;
 import org.clockworx.hyperconomy.transaction.PlayerTransaction;
 import org.clockworx.hyperconomy.transaction.TransactionResponse;
 import org.clockworx.hyperconomy.transaction.TransactionType;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class BukkitFrameShop implements FrameShop, HyperEventListener {
 
@@ -61,7 +62,7 @@ public class BukkitFrameShop implements FrameShop, HyperEventListener {
 		if (s != null) {
 			shop = s.getName();
 		}
-		hc.getSQLWrite().addToQueue("INSERT INTO hyperconomy_frame_shops (ID, HYPEROBJECT, ECONOMY, SHOP, TRADE_AMOUNT, X, Y, Z, WORLD) VALUES "
+		hc.getSQLWrite().addToQueue("INSERT INTO " + TableNames.table("frame_shops") + " (ID, HYPEROBJECT, ECONOMY, SHOP, TRADE_AMOUNT, X, Y, Z, WORLD) VALUES "
 				+ "('" + mapId + "','" + ho.getName() + "','" + ho.getEconomy() + "','" + shop + "','" + tradeAmount + "','" + l.getX() + "','" + 
 				l.getY() + "','" + l.getZ() + "','" + l.getWorld() + "')");
 		render();
@@ -118,7 +119,7 @@ public class BukkitFrameShop implements FrameShop, HyperEventListener {
 
 	public void setTradeAmount(int amount) {
 		tradeAmount = amount;
-		hc.getSQLWrite().addToQueue("UPDATE hyperconomy_frame_shops SET TRADE_AMOUNT = '" + tradeAmount + "' WHERE ID = '" + mapId + "'");
+		hc.getSQLWrite().addToQueue("UPDATE " + TableNames.table("frame_shops") + " SET TRADE_AMOUNT = '" + tradeAmount + "' WHERE ID = '" + mapId + "'");
 	}
 
 	public void render() {
@@ -187,7 +188,7 @@ public class BukkitFrameShop implements FrameShop, HyperEventListener {
 	public void delete() {
 		hc.getHyperEventHandler().unRegisterListener(this);
 		hc.getFrameShopHandler().removeFrameShop(l);
-		hc.getSQLWrite().addToQueue("DELETE FROM hyperconomy_frame_shops WHERE ID = '" + mapId + "'");
+		hc.getSQLWrite().addToQueue("DELETE FROM " + TableNames.table("frame_shops") + " WHERE ID = '" + mapId + "'");
 	}
 
 

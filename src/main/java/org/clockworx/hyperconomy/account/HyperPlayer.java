@@ -16,6 +16,7 @@ import org.clockworx.hyperconomy.shop.Shop;
 import org.clockworx.hyperconomy.transaction.PlayerTransaction;
 import org.clockworx.hyperconomy.transaction.TransactionProcessor;
 import org.clockworx.hyperconomy.transaction.TransactionResponse;
+import org.clockworx.hyperconomy.util.TableNames;
 
 
 
@@ -56,7 +57,7 @@ public class HyperPlayer implements HyperAccount {
 			values.put("WORLD", location.getWorld());
 			values.put("HASH", "");
 			values.put("SALT", "");
-			sw.performInsert("hyperconomy_players", values);
+			sw.performInsert(TableNames.table("players"), values);
 		} else {
 			name = player;
 			HashMap<String,String> values = new HashMap<String,String>();
@@ -69,7 +70,7 @@ public class HyperPlayer implements HyperAccount {
 			values.put("WORLD", "world");
 			values.put("HASH", "");
 			values.put("SALT", "");
-			sw.performInsert("hyperconomy_players", values);
+			sw.performInsert(TableNames.table("players"), values);
 		}
 		validate();
 		hc.getHyperEventHandler().fireEvent(new HyperPlayerModificationEvent(this));
@@ -200,7 +201,7 @@ public class HyperPlayer implements HyperAccount {
 		hc.getHyperPlayerManager().removeHyperPlayer(this);
 		HashMap<String,String> conditions = new HashMap<String,String>();
 		conditions.put("NAME", name);
-		hc.getSQLWrite().performDelete("hyperconomy_players", conditions);
+		hc.getSQLWrite().performDelete(TableNames.table("players"), conditions);
 	}
 	
 	public void setName(String name) {
@@ -209,7 +210,7 @@ public class HyperPlayer implements HyperAccount {
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("NAME", this.name);
 		values.put("NAME", name);
-		hc.getSQLWrite().performUpdate("hyperconomy_players", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("players"), values, conditions);
 		this.name = name;
 		hc.getHyperPlayerManager().addHyperPlayer(this);
 		hc.getHyperEventHandler().fireEvent(new HyperPlayerModificationEvent(this));
@@ -220,7 +221,7 @@ public class HyperPlayer implements HyperAccount {
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("NAME", this.name);
 		values.put("UUID", uuid);
-		hc.getSQLWrite().performUpdate("hyperconomy_players", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("players"), values, conditions);
 		this.uuid = uuid;
 		hc.getHyperPlayerManager().addHyperPlayer(this);
 		hc.getHyperEventHandler().fireEvent(new HyperPlayerModificationEvent(this));
@@ -231,7 +232,7 @@ public class HyperPlayer implements HyperAccount {
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("NAME", name);
 		values.put("ECONOMY", economy);
-		hc.getSQLWrite().performUpdate("hyperconomy_players", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("players"), values, conditions);
 		this.economy = economy;
 		hc.getHyperEventHandler().fireEvent(new HyperPlayerModificationEvent(this));
 	}
@@ -243,7 +244,7 @@ public class HyperPlayer implements HyperAccount {
 		values.put("Y", loc.getY()+"");
 		values.put("Z", loc.getZ()+"");
 		values.put("WORLD", loc.getWorld()+"");
-		hc.getSQLWrite().performUpdate("hyperconomy_players", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("players"), values, conditions);
 		location = loc;
 		hc.getHyperEventHandler().fireEvent(new HyperPlayerModificationEvent(this));
 	}
@@ -252,7 +253,7 @@ public class HyperPlayer implements HyperAccount {
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("NAME", name);
 		values.put("HASH", hash);
-		hc.getSQLWrite().performUpdate("hyperconomy_players", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("players"), values, conditions);
 		this.hash = hash;
 		hc.getHyperEventHandler().fireEvent(new HyperPlayerModificationEvent(this));
 	}
@@ -261,7 +262,7 @@ public class HyperPlayer implements HyperAccount {
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("NAME", name);
 		values.put("SALT", salt);
-		hc.getSQLWrite().performUpdate("hyperconomy_players", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("players"), values, conditions);
 		this.salt = salt;
 		hc.getHyperEventHandler().fireEvent(new HyperPlayerModificationEvent(this));
 	}
@@ -374,7 +375,7 @@ public class HyperPlayer implements HyperAccount {
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("NAME", name);
 		values.put("BALANCE", balance+"");
-		hc.getSQLWrite().performUpdate("hyperconomy_players", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("players"), values, conditions);
 		hc.getLog().writeAuditLog(name, "setbalance", balance, "HyperConomy");
 		hc.getHyperEventHandler().fireEvent(new HyperPlayerModificationEvent(this));
 	}
@@ -390,7 +391,7 @@ public class HyperPlayer implements HyperAccount {
 			HashMap<String,String> values = new HashMap<String,String>();
 			conditions.put("NAME", name);
 			values.put("BALANCE", balance+"");
-			hc.getSQLWrite().performUpdate("hyperconomy_players", values, conditions);
+			hc.getSQLWrite().performUpdate(TableNames.table("players"), values, conditions);
 			hc.getLog().writeAuditLog(name, "deposit", amount, "HyperConomy");
 			hc.getHyperEventHandler().fireEvent(new HyperPlayerModificationEvent(this));
 		}
@@ -408,7 +409,7 @@ public class HyperPlayer implements HyperAccount {
 			HashMap<String,String> values = new HashMap<String,String>();
 			conditions.put("NAME", name);
 			values.put("BALANCE", balance+"");
-			hc.getSQLWrite().performUpdate("hyperconomy_players", values, conditions);
+			hc.getSQLWrite().performUpdate(TableNames.table("players"), values, conditions);
 			hc.getLog().writeAuditLog(name, "withdrawal", amount, "HyperConomy");
 			hc.getHyperEventHandler().fireEvent(new HyperPlayerModificationEvent(this));
 		}
