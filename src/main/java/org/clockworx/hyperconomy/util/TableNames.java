@@ -32,10 +32,12 @@ public final class TableNames {
 	public static final String DEFAULT_PREFIX = "hyperconomy_";
 
 	/**
-	 * Allowed prefix characters. Table names are interpolated into SQL, so the
-	 * prefix is restricted to identifier-safe characters.
+	 * Allowed prefixes. Table names are interpolated into unquoted SQL, so a
+	 * non-empty prefix must start with a letter or underscore and may then
+	 * contain letters, digits, and underscores. An empty prefix is allowed and
+	 * produces unprefixed names such as {@code objects}.
 	 */
-	private static final Pattern VALID_PREFIX = Pattern.compile("[A-Za-z0-9_]*");
+	private static final Pattern VALID_PREFIX = Pattern.compile("([A-Za-z_][A-Za-z0-9_]*)?");
 
 	/**
 	 * Canonical table suffixes used by HyperConomy. Combined with
@@ -126,8 +128,9 @@ public final class TableNames {
 
 	/**
 	 * @param configuredPrefix candidate prefix from configuration
-	 * @return {@code true} if the value is {@code null}, blank, or contains only
-	 *         letters, digits, and underscores
+	 * @return {@code true} if the value is {@code null}, empty, or a non-empty
+	 *         identifier that starts with a letter or underscore and otherwise
+	 *         contains only letters, digits, and underscores
 	 */
 	public static boolean isValidPrefix(String configuredPrefix) {
 		if (configuredPrefix == null) {

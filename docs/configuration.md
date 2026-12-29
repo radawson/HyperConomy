@@ -147,7 +147,7 @@ sql:
 
 - **use-mysql**: When `true`, uses MySQL. When `false`, uses SQLite (default).
 - **log-sql-statements**: Enable to log all SQL queries (useful for debugging, but verbose).
-- **table-prefix**: Prefix prepended to every HyperConomy table name. The default `hyperconomy_` produces the historical names (`hyperconomy_objects`, `hyperconomy_players`, and so on), so existing SQLite and MySQL installs keep working with no table renames. Include a trailing underscore if you want a separator (`hc_` yields `hc_objects`). Allowed characters are letters, digits, and underscores. An empty value uses unprefixed names such as `objects`. Changing this after tables already exist does not rename those tables.
+- **table-prefix**: Prefix prepended to every HyperConomy table name. The default `hyperconomy_` produces the historical names (`hyperconomy_objects`, `hyperconomy_players`, and so on), so existing SQLite and MySQL installs keep working with no table renames. Include a trailing underscore if you want a separator (`hc_` yields `hc_objects`). A non-empty prefix must start with a letter or underscore and may then contain letters, digits, and underscores. An empty value uses unprefixed names such as `objects`. Changing this after tables already exist does not rename those tables.
 - **mysql-connection**: MySQL connection details (only used if `use-mysql: true`).
 
 **Example Configurations:**

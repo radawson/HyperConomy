@@ -82,8 +82,15 @@ public class TableNamesTest {
 		assertEquals(TableNames.DEFAULT_PREFIX, TableNames.getPrefix());
 		assertEquals("hyperconomy_players", TableNames.table("players"));
 		assertFalse(TableNames.isValidPrefix("hc objects"));
+		assertFalse(TableNames.configure("1_"));
+		assertEquals(TableNames.DEFAULT_PREFIX, TableNames.getPrefix());
+		assertFalse(TableNames.isValidPrefix("1_"));
+		assertFalse(TableNames.isValidPrefix("9hc_"));
 		assertTrue(TableNames.isValidPrefix("hyperconomy_"));
+		assertTrue(TableNames.isValidPrefix("_hc_"));
 		assertTrue(TableNames.isValidPrefix(null));
+		assertTrue(TableNames.configure("_hc_"));
+		assertEquals("_hc_objects", TableNames.table("objects"));
 	}
 
 	@Test
