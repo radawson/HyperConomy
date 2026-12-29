@@ -7,6 +7,7 @@ import regalowl.simpledatalib.sql.QueryResult;
 import regalowl.simpledatalib.sql.SQLRead;
 import org.clockworx.hyperconomy.HyperConomy;
 import org.clockworx.hyperconomy.util.LanguageFile;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class Hyperlog extends BaseCommand implements HyperCommand {
 
@@ -27,7 +28,7 @@ public class Hyperlog extends BaseCommand implements HyperCommand {
 				return data;
 			}
 
-			statement = "SELECT * FROM hyperconomy_log WHERE";
+			statement = "SELECT * FROM " + TableNames.table("log") + " WHERE";
 			for (int i = 0; i < args.length; i += 2) {
 
 				String type = args[i];

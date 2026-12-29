@@ -6,6 +6,7 @@ import regalowl.simpledatalib.sql.SQLRead;
 import org.clockworx.hyperconomy.HyperConomy;
 import org.clockworx.hyperconomy.account.HyperAccount;
 import org.clockworx.hyperconomy.account.HyperPlayer;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class Audit extends BaseCommand implements HyperCommand {
 	
@@ -84,9 +85,9 @@ public class Audit extends BaseCommand implements HyperCommand {
 		SQLRead sr = hc.getSQLRead();
 		String query = "";
 		if (type.equalsIgnoreCase("sale")) {
-			query = "SELECT SUM(MONEY) AS total FROM hyperconomy_log WHERE CUSTOMER = '" + account + "' AND ACTION = 'sale'";
+			query = "SELECT SUM(MONEY) AS total FROM " + TableNames.table("log") + " WHERE CUSTOMER = '" + account + "' AND ACTION = 'sale'";
 		} else if (type.equalsIgnoreCase("purchase")) {
-			query = "SELECT SUM(MONEY) AS total FROM hyperconomy_log WHERE CUSTOMER = '" + account + "' AND ACTION = 'purchase'";
+			query = "SELECT SUM(MONEY) AS total FROM " + TableNames.table("log") + " WHERE CUSTOMER = '" + account + "' AND ACTION = 'purchase'";
 		}
 		QueryResult result = sr.select(query);
 		double amount = 0.0;
@@ -105,7 +106,7 @@ public class Audit extends BaseCommand implements HyperCommand {
 	 */
 	private Double getAuditLogTotal(String account) {
 		SQLRead sr = hc.getSQLRead();
-		QueryResult result = sr.select("SELECT * FROM hyperconomy_audit_log WHERE ACCOUNT = '" + account + "' ORDER BY TIME ASC");
+		QueryResult result = sr.select("SELECT * FROM " + TableNames.table("audit_log") + " WHERE ACCOUNT = '" + account + "' ORDER BY TIME ASC");
 		double tBalance = 0.0;
 		//double lastSetBalance = -1;
 		while (result.next()) {

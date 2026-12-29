@@ -26,6 +26,7 @@ import org.clockworx.hyperconomy.tradeobject.TradeObject;
 import org.clockworx.hyperconomy.tradeobject.TradeObjectType;
 import org.clockworx.hyperconomy.tradeobject.TradeXp;
 import org.clockworx.hyperconomy.util.Backup;
+import org.clockworx.hyperconomy.util.TableNames;
 
 
 
@@ -68,13 +69,13 @@ public class HyperEconomy implements Serializable {
 
 	private synchronized boolean loadData(SQLRead sr) {
 		composites.clear();
-		QueryResult result = sr.select("SELECT NAME, COMPONENTS FROM hyperconomy_objects WHERE COMPONENTS != '' AND ECONOMY = '"+economyName+"'");
+		QueryResult result = sr.select("SELECT NAME, COMPONENTS FROM " + TableNames.table("objects") + " WHERE COMPONENTS != '' AND ECONOMY = '"+economyName+"'");
 		while (result.next()) {
 			composites.put(result.getString("NAME").toLowerCase(), result.getString("COMPONENTS"));
 		}
 		tradeObjectsNameMap.clear();
 		tradeObjectsStackMap.clear();
-		result = sr.select("SELECT * FROM hyperconomy_objects ho LEFT JOIN hyperconomy_object_data hod ON ho.DATA_ID = hod.ID WHERE ECONOMY = '"+economyName+"'");
+		result = sr.select("SELECT * FROM " + TableNames.table("objects") + " ho LEFT JOIN " + TableNames.table("object_data") + " hod ON ho.DATA_ID = hod.ID WHERE ECONOMY = '"+economyName+"'");
 		while (result.next()) {
 			if (useComposites && composites.containsKey(result.getString("NAME").toLowerCase())) {continue;}
 			TradeObjectType type = TradeObjectType.fromString(result.getString("TYPE"));
@@ -140,7 +141,7 @@ public class HyperEconomy implements Serializable {
 	private synchronized boolean loadComposites(SQLRead sr) {
 		boolean loaded = false;
 		int counter = 0;
-		QueryResult result = sr.select("SELECT * FROM hyperconomy_objects ho LEFT JOIN hyperconomy_object_data hod ON ho.DATA_ID = hod.ID WHERE ECONOMY = '"+economyName+"' AND COMPONENTS != ''");
+		QueryResult result = sr.select("SELECT * FROM " + TableNames.table("objects") + " ho LEFT JOIN " + TableNames.table("object_data") + " hod ON ho.DATA_ID = hod.ID WHERE ECONOMY = '"+economyName+"' AND COMPONENTS != ''");
 		while (!loaded) {
 			counter++;
 			if (counter > 100) {
@@ -171,14 +172,14 @@ public class HyperEconomy implements Serializable {
 	
 	private synchronized void repairComposites(SQLRead sr) {
 		if (hc.getConf().getBoolean("enable-feature.automatic-backups")) {new Backup(hc);}
-		QueryResult result = sr.select("SELECT NAME, DISPLAY_NAME, ALIASES, COMPONENTS FROM hyperconomy_objects WHERE COMPONENTS != '' AND ECONOMY = '"+economyName+"'");
+		QueryResult result = sr.select("SELECT NAME, DISPLAY_NAME, ALIASES, COMPONENTS FROM " + TableNames.table("objects") + " WHERE COMPONENTS != '' AND ECONOMY = '"+economyName+"'");
 		while (result.next()) {//iterate through all composite objects
 			String name = result.getString("NAME");//name of current composite
 			String components = result.getString("COMPONENTS");
 			HashMap<String,String> tempComponents = CommonFunctions.explodeMap(components);//get current composite's components
 			for (Map.Entry<String,String> entry : tempComponents.entrySet()) {//iterate through current composite's components
 			    String oname = entry.getKey();//name of current component
-			    QueryResult result2 = sr.select("SELECT NAME, DISPLAY_NAME, ALIASES FROM hyperconomy_objects WHERE ECONOMY = '"+economyName+"'");
+			    QueryResult result2 = sr.select("SELECT NAME, DISPLAY_NAME, ALIASES FROM " + TableNames.table("objects") + " WHERE ECONOMY = '"+economyName+"'");
 			    boolean removeCompositeNature = true;
 			    while (result2.next()) {//iterate through all objects in economy
 			    	if (result2.getString("NAME").equals(oname) || result2.getString("DISPLAY_NAME").equals(oname)) {
@@ -194,7 +195,7 @@ public class HyperEconomy implements Serializable {
 			    }
 			    if (removeCompositeNature) {//if composite's component doesn't exist convert the composite to component
 			    	hc.getMC().logSevere("[HyperConomy]Composite removed: " + name + " ("+result.getString("DISPLAY_NAME")+")");
-					String statement = "UPDATE hyperconomy_objects SET COMPONENTS = '' WHERE NAME = '"+name+"' AND ECONOMY = '"+economyName+"'";
+					String statement = "UPDATE " + TableNames.table("objects") + " SET COMPONENTS = '' WHERE NAME = '"+name+"' AND ECONOMY = '"+economyName+"'";
 					hc.getSQLWrite().addToQueue(statement);
 			    }
 			}
@@ -255,7 +256,7 @@ public class HyperEconomy implements Serializable {
 		} else {
 			values.put("HYPERACCOUNT", "PLAYER:"+account.getName());
 		}
-		hc.getSQLWrite().performUpdate("hyperconomy_economies", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("economies"), values, conditions);
 		this.defaultAccount = account.getName();
 	}
 	
@@ -428,18 +429,18 @@ public class HyperEconomy implements Serializable {
 		//remove from economies table
 		HashMap<String,String> conditions = new HashMap<String,String>();
 		conditions.put("NAME", economyName);
-		hc.getSQLWrite().performDelete("hyperconomy_economies", conditions);
+		hc.getSQLWrite().performDelete(TableNames.table("economies"), conditions);
 		
 		//remove all tradeobjects associated with economy
 		conditions = new HashMap<String,String>();
 		conditions.put("ECONOMY", economyName);
-		hc.getSQLWrite().performDelete("hyperconomy_objects", conditions);
+		hc.getSQLWrite().performDelete(TableNames.table("objects"), conditions);
 		
 		//add to economies table
 		HashMap<String,String> values = new HashMap<String,String>();
 		values.put("NAME", economyName);
 		values.put("HYPERACCOUNT", accountData);
-		hc.getSQLWrite().performInsert("hyperconomy_economies", values);
+		hc.getSQLWrite().performInsert(TableNames.table("economies"), values);
 		
 		//add all tradeobjects
 		for (TradeObject to:tradeObjects) {

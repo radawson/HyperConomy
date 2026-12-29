@@ -29,6 +29,7 @@ import org.clockworx.hyperconomy.shop.PlayerShop;
 import org.clockworx.hyperconomy.shop.Shop;
 import org.clockworx.hyperconomy.tradeobject.TradeObject;
 import org.clockworx.hyperconomy.util.LanguageFile;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class BukkitFrameShopHandler implements Listener, FrameShopHandler {
 
@@ -52,7 +53,7 @@ public class BukkitFrameShopHandler implements Listener, FrameShopHandler {
 		new Thread(new Runnable() {
 			public void run() {
 				frameShops.clear();
-				dbData = hc.getSQLRead().select("SELECT * FROM hyperconomy_frame_shops");
+				dbData = hc.getSQLRead().select("SELECT * FROM " + TableNames.table("frame_shops"));
 				hc.getMC().runTask(new Runnable() {
 					public void run() {
 						while (dbData.next()) {

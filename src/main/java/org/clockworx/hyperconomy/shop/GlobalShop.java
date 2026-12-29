@@ -12,6 +12,7 @@ import org.clockworx.hyperconomy.account.HyperPlayer;
 import org.clockworx.hyperconomy.event.ShopModificationEvent;
 import org.clockworx.hyperconomy.minecraft.HLocation;
 import org.clockworx.hyperconomy.tradeobject.TradeObject;
+import org.clockworx.hyperconomy.util.TableNames;
 
 
 public class GlobalShop implements Shop, Comparable<Shop>{
@@ -73,7 +74,7 @@ public class GlobalShop implements Shop, Comparable<Shop>{
 		values.put("BANNED_OBJECTS", "");
 		values.put("MESSAGE", "");
 		values.put("TYPE", "global");
-		hc.getSQLWrite().performInsert("hyperconomy_shops", values);
+		hc.getSQLWrite().performInsert(TableNames.table("shops"), values);
 		availableObjects.clear();
 		HyperEconomy he = getHyperEconomy();
 		for (TradeObject ho:he.getTradeObjects()) {
@@ -100,7 +101,7 @@ public class GlobalShop implements Shop, Comparable<Shop>{
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("NAME", this.name);
 		values.put("NAME", name);
-		hc.getSQLWrite().performUpdate("hyperconomy_shops", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("shops"), values, conditions);
 		this.name = name;
 		hc.getHyperEventHandler().fireEvent(new ShopModificationEvent(this));
 	}
@@ -111,7 +112,7 @@ public class GlobalShop implements Shop, Comparable<Shop>{
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("NAME", name);
 		values.put("ECONOMY", economy);
-		hc.getSQLWrite().performUpdate("hyperconomy_shops", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("shops"), values, conditions);
 		hc.getHyperEventHandler().fireEvent(new ShopModificationEvent(this));
 	}
 
@@ -153,7 +154,7 @@ public class GlobalShop implements Shop, Comparable<Shop>{
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("NAME", name);
 		values.put("BANNED_OBJECTS", CommonFunctions.implode(unavailable));
-		hc.getSQLWrite().performUpdate("hyperconomy_shops", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("shops"), values, conditions);
 		hc.getHyperEventHandler().fireEvent(new ShopModificationEvent(this));
 	}
 	@Override
@@ -243,7 +244,7 @@ public class GlobalShop implements Shop, Comparable<Shop>{
 	public void deleteShop() {
 		HashMap<String,String> conditions = new HashMap<String,String>();
 		conditions.put("NAME", name);
-		hc.getSQLWrite().performDelete("hyperconomy_shops", conditions);
+		hc.getSQLWrite().performDelete(TableNames.table("shops"), conditions);
 		hc.getHyperShopManager().removeShop(name);
 		deleted = true;
 		hc.getHyperEventHandler().fireEvent(new ShopModificationEvent(this));
@@ -260,7 +261,7 @@ public class GlobalShop implements Shop, Comparable<Shop>{
 		} else {
 			values.put("OWNER", "PLAYER:"+owner.getName());
 		}
-		hc.getSQLWrite().performUpdate("hyperconomy_shops", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("shops"), values, conditions);
 		hc.getHyperEventHandler().fireEvent(new ShopModificationEvent(this));
 	}
 	

@@ -80,6 +80,7 @@ import org.clockworx.hyperconomy.util.HyperLock;
 import org.clockworx.hyperconomy.util.LanguageFile;
 import org.clockworx.hyperconomy.util.LibraryManager;
 import org.clockworx.hyperconomy.util.Log;
+import org.clockworx.hyperconomy.util.TableNames;
 import org.clockworx.hyperconomy.util.UpdateChecker;
 import org.clockworx.hyperconomy.util.UpdateYML;
 import org.clockworx.hyperconomy.webpage.HyperConomy_Web;
@@ -243,6 +244,7 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 		yh.registerFileConfiguration("config");
 		hConfig = yh.gFC("config");
 		new UpdateYML(this);
+		configureTablePrefix();
 		L = new LanguageFile(this);
 		hl = new HyperLock(this, true, false, false);
 		dMode = new DebugMode(this);
@@ -254,6 +256,19 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 		mc.checkExternalEconomyRegistration();
 		api = new HyperAPI(this);
 		mc.setupHEconomyProvider();
+	}
+
+	/**
+	 * Loads {@code sql.table-prefix} and applies it to every HyperConomy table name.
+	 * The default prefix {@code hyperconomy_} keeps existing SQLite and MySQL table
+	 * names unchanged. An invalid prefix is rejected and the default is restored.
+	 */
+	private void configureTablePrefix() {
+		String configuredPrefix = hConfig.getString(TableNames.CONFIG_KEY);
+		if (!TableNames.configure(configuredPrefix)) {
+			mc.logSevere("[HyperConomy] Invalid sql.table-prefix '" + configuredPrefix
+					+ "'. Using default prefix '" + TableNames.DEFAULT_PREFIX + "'.");
+		}
 	}
 	
 	public void disable(boolean protect) {

@@ -7,6 +7,7 @@ import org.clockworx.hyperconomy.HyperConomy;
 import org.clockworx.hyperconomy.HyperEconomy;
 import org.clockworx.hyperconomy.account.HyperAccount;
 import org.clockworx.hyperconomy.tradeobject.TradeObject;
+import org.clockworx.hyperconomy.util.TableNames;
 
 
 public class TimeEffect {
@@ -45,11 +46,11 @@ public class TimeEffect {
 		values.put("SECONDS", seconds+"");
 		values.put("INCREMENT", increment+"");
 		values.put("TIME_REMAINING", timeRemaining+"");
-		hc.getSQLWrite().performInsert("hyperconomy_time_effects", values);
+		hc.getSQLWrite().performInsert(TableNames.table("time_effects"), values);
 	}
 	
 	public void delete() {
-		hc.getSQLWrite().performDelete("hyperconomy_time_effects", updateConditions);
+		hc.getSQLWrite().performDelete(TableNames.table("time_effects"), updateConditions);
 	}
 
 	
@@ -63,7 +64,7 @@ public class TimeEffect {
 		}
 		HashMap<String,String> values = new HashMap<String,String>();
 		values.put("TIME_REMAINING", timeRemaining+"");
-		hc.getSQLWrite().performUpdate("hyperconomy_time_effects", values, updateConditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("time_effects"), values, updateConditions);
 	}
 	
 	private void runEffect() {
@@ -157,43 +158,43 @@ public class TimeEffect {
 		this.type = type;
 		HashMap<String,String> values = new HashMap<String,String>();
 		values.put("TYPE", type.toString());
-		hc.getSQLWrite().performUpdate("hyperconomy_time_effects", values, updateConditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("time_effects"), values, updateConditions);
 	}
 	public void setName(String name) {
 		this.name = name;
 		HashMap<String,String> values = new HashMap<String,String>();
 		values.put("NAME", name);
-		hc.getSQLWrite().performUpdate("hyperconomy_time_effects", values, updateConditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("time_effects"), values, updateConditions);
 	}
 	public void setEconomy(String economy) {
 		this.economy = economy;
 		HashMap<String,String> values = new HashMap<String,String>();
 		values.put("ECONOMY", economy);
-		hc.getSQLWrite().performUpdate("hyperconomy_time_effects", values, updateConditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("time_effects"), values, updateConditions);
 	}
 	public void setValue(double value) {
 		this.value = value;
 		HashMap<String,String> values = new HashMap<String,String>();
 		values.put("VALUE", value+"");
-		hc.getSQLWrite().performUpdate("hyperconomy_time_effects", values, updateConditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("time_effects"), values, updateConditions);
 	}
 	public void setSeconds(int seconds) {
 		this.seconds = seconds;
 		HashMap<String,String> values = new HashMap<String,String>();
 		values.put("SECONDS", seconds+"");
-		hc.getSQLWrite().performUpdate("hyperconomy_time_effects", values, updateConditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("time_effects"), values, updateConditions);
 	}
 	public void setIncrement(double increment) {
 		this.increment = increment;
 		HashMap<String,String> values = new HashMap<String,String>();
 		values.put("INCREMENT", increment+"");
-		hc.getSQLWrite().performUpdate("hyperconomy_time_effects", values, updateConditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("time_effects"), values, updateConditions);
 	}
 	public void setTimeRemaining(int timeRemaining) {
 		this.timeRemaining = timeRemaining;
 		HashMap<String,String> values = new HashMap<String,String>();
 		values.put("TIME_REMAINING", timeRemaining+"");
-		hc.getSQLWrite().performUpdate("hyperconomy_time_effects", values, updateConditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("time_effects"), values, updateConditions);
 	}
 	
 	

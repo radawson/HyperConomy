@@ -62,7 +62,7 @@ public class History {
 
 	public Long getTimeCounter() {
 		Long value = 0L;
-		QueryResult result = sr.select("SELECT VALUE FROM hyperconomy_settings WHERE SETTING = 'history_time_counter'");
+		QueryResult result = sr.select("SELECT VALUE FROM " + TableNames.table("settings") + " WHERE SETTING = 'history_time_counter'");
 		if (result.next()) {
 			try {
 				value = Long.parseLong(result.getString("VALUE"));
@@ -80,11 +80,11 @@ public class History {
 	}
 
 	public void addSetting(String setting, String value) {
-		sw.addToQueue("INSERT INTO hyperconomy_settings (SETTING, VALUE, TIME) VALUES ('" + setting + "', '" + value + "', NOW() )");
+		sw.addToQueue("INSERT INTO " + TableNames.table("settings") + " (SETTING, VALUE, TIME) VALUES ('" + setting + "', '" + value + "', NOW() )");
 	}
 
 	public void updateSetting(String setting, String value) {
-		sw.addToQueue("UPDATE hyperconomy_settings SET VALUE='" + value + "' WHERE SETTING = '" + setting + "'");
+		sw.addToQueue("UPDATE " + TableNames.table("settings") + " SET VALUE='" + value + "' WHERE SETTING = '" + setting + "'");
 	}
 
 	
@@ -114,13 +114,13 @@ public class History {
 		ArrayList<TradeObject> objects = em.getTradeObjects();
 		ArrayList<String> statements = new ArrayList<String>();
 		for (TradeObject object : objects) {
-			statements.add("INSERT INTO hyperconomy_history (OBJECT, ECONOMY, TIME, PRICE) "
+			statements.add("INSERT INTO " + TableNames.table("history") + " (OBJECT, ECONOMY, TIME, PRICE) "
 					+ "VALUES ('"+object.getName()+"','"+object.getEconomy()+"', NOW() ,'"+object.getBuyPrice(1)+"')");
 		}
 		if (hc.getSQLManager().useMySQL()) {
-			statements.add("DELETE FROM hyperconomy_history WHERE TIME < DATE_SUB(NOW(), INTERVAL " + daysToSaveHistory + " DAY)");
+			statements.add("DELETE FROM " + TableNames.table("history") + " WHERE TIME < DATE_SUB(NOW(), INTERVAL " + daysToSaveHistory + " DAY)");
 		} else {
-			statements.add("DELETE FROM hyperconomy_history WHERE TIME < date('now','" + formatSQLiteTime(daysToSaveHistory * -1) + " day')");
+			statements.add("DELETE FROM " + TableNames.table("history") + " WHERE TIME < date('now','" + formatSQLiteTime(daysToSaveHistory * -1) + " day')");
 		}
 		sw.addToQueue(statements);
 	}
@@ -133,7 +133,7 @@ public class History {
 	public double getHistoricValue(String name, String economy, int count) {
 		try {
 			count -= 1;
-			QueryResult result = sr.select("SELECT PRICE FROM hyperconomy_history WHERE OBJECT = '"+name+"' AND ECONOMY = '"+economy+"' ORDER BY TIME DESC LIMIT "+count+",1");
+			QueryResult result = sr.select("SELECT PRICE FROM " + TableNames.table("history") + " WHERE OBJECT = '"+name+"' AND ECONOMY = '"+economy+"' ORDER BY TIME DESC LIMIT "+count+",1");
 			if (result.next()) {
 				return Double.parseDouble(result.getString("PRICE"));
 			}
@@ -176,7 +176,7 @@ public class History {
 	public synchronized HashMap<TradeObject, String> getPercentChange(String economy, int timevalue) {
 		if (sr == null) return null;
 		HashMap<TradeObject, ArrayList<Double>> allValues = new HashMap<TradeObject, ArrayList<Double>>();
-		QueryResult result = sr.select("SELECT OBJECT, PRICE FROM hyperconomy_history WHERE ECONOMY = '" + economy + "' ORDER BY TIME DESC");
+		QueryResult result = sr.select("SELECT OBJECT, PRICE FROM " + TableNames.table("history") + " WHERE ECONOMY = '" + economy + "' ORDER BY TIME DESC");
 		while (result.next()) {
 			TradeObject ho = em.getEconomy(economy).getTradeObject(result.getString("OBJECT"));
 			double price = result.getDouble("PRICE");

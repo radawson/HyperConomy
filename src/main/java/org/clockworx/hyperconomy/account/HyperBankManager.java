@@ -9,6 +9,7 @@ import org.clockworx.hyperconomy.event.DataLoadEvent;
 import org.clockworx.hyperconomy.event.DataLoadEvent.DataLoadType;
 import org.clockworx.hyperconomy.event.HyperEvent;
 import org.clockworx.hyperconomy.event.HyperEventListener;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class HyperBankManager implements HyperEventListener {
 	
@@ -37,7 +38,7 @@ public class HyperBankManager implements HyperEventListener {
 	
 	private void loadData() {
 		hyperBanks.clear();
-		QueryResult bankData = hc.getSQLRead().select("SELECT * FROM hyperconomy_banks");
+		QueryResult bankData = hc.getSQLRead().select("SELECT * FROM " + TableNames.table("banks"));
 		while (bankData.next()) {
 			HyperBank hBank = new HyperBank(hc, bankData.getString("NAME"), bankData.getDouble("BALANCE"), bankData.getString("OWNERS"), bankData.getString("MEMBERS"));
 			hyperBanks.put(hBank.getName().toLowerCase(), hBank);

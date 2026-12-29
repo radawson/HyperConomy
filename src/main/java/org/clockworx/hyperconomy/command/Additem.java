@@ -20,6 +20,7 @@ import org.clockworx.hyperconomy.inventory.HItemStack;
 import org.clockworx.hyperconomy.tradeobject.ComponentTradeItem;
 import org.clockworx.hyperconomy.tradeobject.TradeObject;
 import regalowl.simpledatalib.CommonFunctions;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class Additem extends BaseCommand implements HyperCommand {
 	
@@ -102,7 +103,7 @@ public class Additem extends BaseCommand implements HyperCommand {
 		values.put("FLOOR", hobj.getFloor()+"");
 		values.put("MAXSTOCK", hobj.getMaxStock()+"");
 		values.put("DATA_ID", hobj.getDataId()+"");
-		hc.getSQLWrite().performInsert("hyperconomy_objects", values);
+		hc.getSQLWrite().performInsert(TableNames.table("objects"), values);
 		he.addObject(hobj);
 		hc.getHyperEventHandler().fireEvent(new TradeObjectModificationEvent(hobj, TradeObjectModificationType.CREATED));
 		return true;

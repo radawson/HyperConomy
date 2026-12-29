@@ -67,7 +67,7 @@ public class DatabaseUpdater {
 
 	private void loadTables() {
 		for (String table:tables) {
-			hc.getSQLManager().addTable("hyperconomy_"+table);
+			hc.getSQLManager().addTable(TableNames.table(table));
 		}
 		hc.getSQLManager().loadTables();
 	}
@@ -82,16 +82,16 @@ public class DatabaseUpdater {
 			currentDbVersion = Double.parseDouble(qr.getString("VALUE"));
 			loadTables();
 			if (currentDbVersion == 1.34) {//adds ability for player shops to behave like server shops
-				Table t = hc.getSQLManager().getTable("hyperconomy_shops");
+				Table t = hc.getSQLManager().getTable(TableNames.table("shops"));
 				Field f = t.generateField("USE_ECONOMY_STOCK", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();f.setDefault("1");
 				t.addFieldToDatabase(f, t.getField("WORLD"));
-				sw.addToQueue("UPDATE hyperconomy_shops SET USE_ECONOMY_STOCK = '0' WHERE TYPE = 'player'");
+				sw.addToQueue("UPDATE " + TableNames.table("shops") + " SET USE_ECONOMY_STOCK = '0' WHERE TYPE = 'player'");
 				setDBVersion(1.35);
 				sw.writeSyncQueue();
 			}
 			if (currentDbVersion == 1.35) {//converts to new object data storage format and moves categories to database
 				BukkitConnector bc = (BukkitConnector)hc.getMC();
-				QueryResult result = sr.select("SELECT NAME, TYPE, DATA FROM hyperconomy_objects WHERE ECONOMY = 'default'");
+				QueryResult result = sr.select("SELECT NAME, TYPE, DATA FROM " + TableNames.table("objects") + " WHERE ECONOMY = 'default'");
 				while (result.next()) {
 					String name = result.getString("NAME");
 					String type = result.getString("TYPE");
@@ -99,15 +99,15 @@ public class DatabaseUpdater {
 					if (type.equalsIgnoreCase("ITEM")) {
 						SerializableItemStack sis = new SerializableItemStack(data);
 						HItemStack n = bc.getBukkitCommon().getSerializableItemStack(sis.getItem());
-						sw.addToQueue("UPDATE hyperconomy_objects SET DATA = '"+n.serialize()+"' WHERE NAME = '"+name+"'");
+						sw.addToQueue("UPDATE " + TableNames.table("objects") + " SET DATA = '"+n.serialize()+"' WHERE NAME = '"+name+"'");
 					} else if (type.equalsIgnoreCase("ENCHANTMENT")) {
 						SerializableEnchantment sis = new SerializableEnchantment(data);
 						HEnchantment n = new HEnchantment(sis.getEnchantmentName(), sis.getLvl());
-						sw.addToQueue("UPDATE hyperconomy_objects SET DATA = '"+n.serialize()+"' WHERE NAME = '"+name+"'");
+						sw.addToQueue("UPDATE " + TableNames.table("objects") + " SET DATA = '"+n.serialize()+"' WHERE NAME = '"+name+"'");
 					}
 				}
 				sw.writeSyncQueue();
-				Table t = hc.getSQLManager().getTable("hyperconomy_objects");
+				Table t = hc.getSQLManager().getTable(TableNames.table("objects"));
 				Field f = t.generateField("CATEGORIES", FieldType.TEXT);
 				t.addFieldToDatabase(f, t.getField("ALIASES"));
 				hc.getYamlHandler().registerFileConfiguration("categories");
@@ -126,7 +126,7 @@ public class DatabaseUpdater {
 					}
 				}
 				for (Map.Entry<String,String> entry : data.entrySet()) {
-					sw.addToQueue("UPDATE hyperconomy_objects SET CATEGORIES = '"+entry.getValue()+"'"
+					sw.addToQueue("UPDATE " + TableNames.table("objects") + " SET CATEGORIES = '"+entry.getValue()+"'"
 							+ " WHERE (NAME = '"+entry.getKey()+"' OR DISPLAY_NAME = '"+entry.getKey()+"' OR ALIASES LIKE '%"+entry.getKey()+",%')");
 				}
 				new Backup(hc);
@@ -136,27 +136,27 @@ public class DatabaseUpdater {
 				sw.writeSyncQueue();
 			}
 			if (currentDbVersion == 1.36) {//moves composites to objects table 
-				Table compositesTable = hc.getSQLManager().addTable("hyperconomy_composites");
+				Table compositesTable = hc.getSQLManager().addTable(TableNames.table("composites"));
 				compositesTable.loadTable();
-				Table t = hc.getSQLManager().getTable("hyperconomy_objects");
+				Table t = hc.getSQLManager().getTable(TableNames.table("objects"));
 				Field f = t.generateField("COMPONENTS", FieldType.VARCHAR);f.setFieldSize(1000);f.setNotNull();f.setDefault("");
 				t.addFieldToDatabase(f, t.getField("MAXSTOCK"));
-				QueryResult result = sr.select("SELECT NAME, ECONOMY FROM hyperconomy_objects");
+				QueryResult result = sr.select("SELECT NAME, ECONOMY FROM " + TableNames.table("objects"));
 				while (result.next()) {
 					String name = result.getString("NAME");
 					String economy = result.getString("ECONOMY");
-					QueryResult result2 = sr.select("SELECT COMPONENTS FROM hyperconomy_composites WHERE NAME = '"+name+"'");
+					QueryResult result2 = sr.select("SELECT COMPONENTS FROM " + TableNames.table("composites") + " WHERE NAME = '"+name+"'");
 					while (result2.next()) {
 						String components = result2.getString("COMPONENTS");
-						sw.addToQueue("UPDATE hyperconomy_objects SET COMPONENTS = '"+components+"' WHERE NAME = '"+name+"' AND ECONOMY = '"+economy+"'");
+						sw.addToQueue("UPDATE " + TableNames.table("objects") + " SET COMPONENTS = '"+components+"' WHERE NAME = '"+name+"' AND ECONOMY = '"+economy+"'");
 					}
 				}
-				sw.addToQueue("DROP TABLE hyperconomy_composites");
+				sw.addToQueue("DROP TABLE " + TableNames.table("composites"));
 				setDBVersion(1.37);
 				sw.writeSyncQueue();
 			}
 			if (currentDbVersion == 1.37) {//adds time effects table
-				Table t = hc.getSQLManager().addTable("hyperconomy_time_effects");
+				Table t = hc.getSQLManager().addTable(TableNames.table("time_effects"));
 				ArrayList<Field> compositeKey = new ArrayList<Field>();
 				Field f = t.addField("TYPE", FieldType.VARCHAR);f.setFieldSize(255);f.setNotNull();
 				compositeKey.add(f);
@@ -174,31 +174,31 @@ public class DatabaseUpdater {
 				sw.writeSyncQueue();
 			}
 			if (currentDbVersion == 1.38) {//adds object versioning
-				Table t = hc.getSQLManager().getTable("hyperconomy_objects");
+				Table t = hc.getSQLManager().getTable(TableNames.table("objects"));
 				Field f = t.generateField("VERSION", FieldType.DOUBLE);f.setNotNull();f.setDefault("1");
 				t.addFieldToDatabase(f, t.getField("DATA"));
 				setDBVersion(1.39);
 				sw.writeSyncQueue();
 			}
 			if (currentDbVersion == 1.39) {//adds chest shops, moves item data
-				Table t = hc.getSQLManager().addTable("hyperconomy_object_data");
+				Table t = hc.getSQLManager().addTable(TableNames.table("object_data"));
 				Field f = t.addField("ID", FieldType.INTEGER);f.setPrimaryKey();f.setAutoIncrement();
 				f = t.addField("DATA", FieldType.TEXT);
 				t.saveNow();
 				
 				
-				QueryResult result = sr.select("SELECT DISTINCT DATA FROM hyperconomy_objects");
+				QueryResult result = sr.select("SELECT DISTINCT DATA FROM " + TableNames.table("objects"));
 				int id = 1;
 				while (result.next()) {
 					String data = result.getString("DATA");
 					HashMap<String,String> values = new HashMap<String,String>();
 					values.put("ID", id+"");
 					values.put("DATA", data);
-					sw.performInsert("hyperconomy_object_data", values);
+					sw.performInsert(TableNames.table("object_data"), values);
 					id++;
 				}
 				sw.writeSyncQueue();
-				result = sr.select("SELECT * FROM hyperconomy_object_data");
+				result = sr.select("SELECT * FROM " + TableNames.table("object_data"));
 				while (result.next()) {
 					String sid = result.getString("ID");
 					String data = result.getString("DATA");
@@ -207,15 +207,15 @@ public class DatabaseUpdater {
 					HashMap<String,String> values = new HashMap<String,String>();
 					conditions.put("DATA", data);
 					values.put("DATA", sid);
-					hc.getSQLWrite().performUpdate("hyperconomy_objects", values, conditions);
+					hc.getSQLWrite().performUpdate(TableNames.table("objects"), values, conditions);
 				}
 				
 				sw.writeSyncQueue();
-				t = hc.getSQLManager().getTable("hyperconomy_objects");
+				t = hc.getSQLManager().getTable(TableNames.table("objects"));
 				f = t.generateField("DATA_ID", FieldType.INTEGER);
 				t.alterFieldInDatabase(t.getField("DATA"), f);
 				
-				t = hc.getSQLManager().addTable("hyperconomy_chest_shops");
+				t = hc.getSQLManager().addTable(TableNames.table("chest_shops"));
 				f = t.addField("ID", FieldType.VARCHAR);f.setFieldSize(255);f.setNotNull();f.setPrimaryKey();
 				f = t.addField("WORLD", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();
 				f = t.addField("X", FieldType.INTEGER);f.setNotNull();
@@ -224,7 +224,7 @@ public class DatabaseUpdater {
 				f = t.addField("OWNER", FieldType.VARCHAR);f.setFieldSize(255);f.setNotNull();
 				f = t.addField("PRICE_INCREMENT", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();
 				t.save();
-				t = hc.getSQLManager().addTable("hyperconomy_chest_shop_items");
+				t = hc.getSQLManager().addTable(TableNames.table("chest_shop_items"));
 				ArrayList<Field> compositeKey = new ArrayList<Field>();
 				f = t.addField("CHEST_ID", FieldType.VARCHAR);f.setFieldSize(255);f.setNotNull();
 				compositeKey.add(f);
@@ -255,7 +255,7 @@ public class DatabaseUpdater {
 	
 	private void setDBVersion(double version) {
 		this.currentDbVersion = version;
-		sw.addToQueue("UPDATE hyperconomy_settings SET VALUE = '"+version+"' WHERE SETTING = 'version'");
+		sw.addToQueue("UPDATE " + TableNames.table("settings") + " SET VALUE = '"+version+"' WHERE SETTING = 'version'");
 	}
 
 	public void createTables() {
@@ -264,13 +264,13 @@ public class DatabaseUpdater {
 		boolean writeState = sw.writeSync();
 		sw.writeSync(true);
 
-		Table t = hc.getSQLManager().addTable("hyperconomy_settings");
+		Table t = hc.getSQLManager().addTable(TableNames.table("settings"));
 		Field f = t.addField("SETTING", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();f.setPrimaryKey();
 		f = t.addField("VALUE", FieldType.TEXT);
 		f = t.addField("TIME", FieldType.DATETIME);f.setNotNull();
 		
 		
-		t = hc.getSQLManager().addTable("hyperconomy_objects");
+		t = hc.getSQLManager().addTable(TableNames.table("objects"));
 		ArrayList<Field> compositeKey = new ArrayList<Field>();
 		f = t.addField("NAME", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();
 		compositeKey.add(f);
@@ -296,7 +296,7 @@ public class DatabaseUpdater {
 		t.setCompositeKey(compositeKey);
 		
 		
-		t = hc.getSQLManager().addTable("hyperconomy_players");
+		t = hc.getSQLManager().addTable(TableNames.table("players"));
 		f = t.addField("ID", FieldType.INTEGER);f.setNotNull();f.setPrimaryKey();f.setAutoIncrement();
 		f = t.addField("NAME", FieldType.VARCHAR);f.setFieldSize(255);f.setUnique();
 		f = t.addField("UUID", FieldType.VARCHAR);f.setFieldSize(255);f.setUnique();
@@ -310,7 +310,7 @@ public class DatabaseUpdater {
 		f = t.addField("SALT", FieldType.VARCHAR);f.setFieldSize(255);f.setNotNull();f.setDefault("");
 		
 		
-		t = hc.getSQLManager().addTable("hyperconomy_log");
+		t = hc.getSQLManager().addTable(TableNames.table("log"));
 		f = t.addField("ID", FieldType.INTEGER);f.setNotNull();f.setPrimaryKey();f.setAutoIncrement();
 		f = t.addField("TIME", FieldType.DATETIME);
 		f = t.addField("CUSTOMER", FieldType.TINYTEXT);
@@ -323,7 +323,7 @@ public class DatabaseUpdater {
 		f = t.addField("TYPE", FieldType.TINYTEXT);
 		
 		
-		t = hc.getSQLManager().addTable("hyperconomy_history");
+		t = hc.getSQLManager().addTable(TableNames.table("history"));
 		f = t.addField("ID", FieldType.INTEGER);f.setNotNull();f.setPrimaryKey();f.setAutoIncrement();
 		f = t.addField("OBJECT", FieldType.TINYTEXT);
 		f = t.addField("ECONOMY", FieldType.TINYTEXT);
@@ -331,7 +331,7 @@ public class DatabaseUpdater {
 		f = t.addField("PRICE", FieldType.DOUBLE);
 		
 
-		t = hc.getSQLManager().addTable("hyperconomy_audit_log");
+		t = hc.getSQLManager().addTable(TableNames.table("audit_log"));
 		f = t.addField("ID", FieldType.INTEGER);f.setNotNull();f.setPrimaryKey();f.setAutoIncrement();
 		f = t.addField("TIME", FieldType.DATETIME);f.setNotNull();
 		f = t.addField("ACCOUNT", FieldType.TINYTEXT);f.setNotNull();
@@ -340,7 +340,7 @@ public class DatabaseUpdater {
 		f = t.addField("ECONOMY", FieldType.TINYTEXT);f.setNotNull();
 		
 
-		t = hc.getSQLManager().addTable("hyperconomy_shop_objects");
+		t = hc.getSQLManager().addTable(TableNames.table("shop_objects"));
 		compositeKey = new ArrayList<Field>();
 		f = t.addField("SHOP", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();
 		compositeKey.add(f);
@@ -354,7 +354,7 @@ public class DatabaseUpdater {
 		t.setCompositeKey(compositeKey);
 		
 		
-		t = hc.getSQLManager().addTable("hyperconomy_frame_shops");
+		t = hc.getSQLManager().addTable(TableNames.table("frame_shops"));
 		f = t.addField("ID", FieldType.INTEGER);f.setNotNull();f.setPrimaryKey();f.setAutoIncrement();
 		f = t.addField("HYPEROBJECT", FieldType.VARCHAR);f.setFieldSize(255);f.setNotNull();
 		f = t.addField("ECONOMY", FieldType.TINYTEXT);
@@ -366,14 +366,14 @@ public class DatabaseUpdater {
 		f = t.addField("WORLD", FieldType.TINYTEXT);f.setNotNull();
 		
 
-		t = hc.getSQLManager().addTable("hyperconomy_banks");
+		t = hc.getSQLManager().addTable(TableNames.table("banks"));
 		f = t.addField("NAME", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();f.setPrimaryKey();
 		f = t.addField("BALANCE", FieldType.DOUBLE);f.setNotNull();f.setDefault("0");
 		f = t.addField("OWNERS", FieldType.VARCHAR);f.setFieldSize(255);
 		f = t.addField("MEMBERS", FieldType.VARCHAR);f.setFieldSize(255);
 		
 		
-		t = hc.getSQLManager().addTable("hyperconomy_shops");
+		t = hc.getSQLManager().addTable(TableNames.table("shops"));
 		f = t.addField("NAME", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();f.setPrimaryKey();
 		f = t.addField("TYPE", FieldType.VARCHAR);f.setFieldSize(255);f.setNotNull();
 		f = t.addField("ECONOMY", FieldType.VARCHAR);f.setFieldSize(255);f.setNotNull();
@@ -391,7 +391,7 @@ public class DatabaseUpdater {
 		f = t.addField("P2Z", FieldType.DOUBLE);f.setNotNull();
 		
 		
-		t = hc.getSQLManager().addTable("hyperconomy_info_signs");
+		t = hc.getSQLManager().addTable(TableNames.table("info_signs"));
 		compositeKey = new ArrayList<Field>();
 		f = t.addField("WORLD", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();
 		compositeKey.add(f);
@@ -409,7 +409,7 @@ public class DatabaseUpdater {
 		t.setCompositeKey(compositeKey);
 		
 
-		t = hc.getSQLManager().addTable("hyperconomy_item_displays");
+		t = hc.getSQLManager().addTable(TableNames.table("item_displays"));
 		compositeKey = new ArrayList<Field>();
 		f = t.addField("WORLD", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();
 		compositeKey.add(f);
@@ -422,12 +422,12 @@ public class DatabaseUpdater {
 		f = t.addField("HYPEROBJECT", FieldType.VARCHAR);f.setFieldSize(255);f.setNotNull();
 		t.setCompositeKey(compositeKey);
 
-		t = hc.getSQLManager().addTable("hyperconomy_economies");
+		t = hc.getSQLManager().addTable(TableNames.table("economies"));
 		f = t.addField("NAME", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();f.setPrimaryKey();
 		f = t.addField("HYPERACCOUNT", FieldType.VARCHAR);f.setFieldSize(255);f.setNotNull();
 		
 		
-		t = hc.getSQLManager().addTable("hyperconomy_time_effects");
+		t = hc.getSQLManager().addTable(TableNames.table("time_effects"));
 		compositeKey = new ArrayList<Field>();
 		f = t.addField("TYPE", FieldType.VARCHAR);f.setFieldSize(255);f.setNotNull();
 		compositeKey.add(f);
@@ -442,7 +442,7 @@ public class DatabaseUpdater {
 		t.setCompositeKey(compositeKey);
 		
 		
-		t = hc.getSQLManager().addTable("hyperconomy_chest_shops");
+		t = hc.getSQLManager().addTable(TableNames.table("chest_shops"));
 		f = t.addField("ID", FieldType.VARCHAR);f.setFieldSize(255);f.setNotNull();f.setPrimaryKey();
 		f = t.addField("WORLD", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();
 		f = t.addField("X", FieldType.INTEGER);f.setNotNull();
@@ -452,7 +452,7 @@ public class DatabaseUpdater {
 		f = t.addField("PRICE_INCREMENT", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();
 
 		
-		t = hc.getSQLManager().addTable("hyperconomy_chest_shop_items");
+		t = hc.getSQLManager().addTable(TableNames.table("chest_shop_items"));
 		compositeKey = new ArrayList<Field>();
 		f = t.addField("CHEST_ID", FieldType.VARCHAR);f.setFieldSize(255);f.setNotNull();
 		compositeKey.add(f);
@@ -464,7 +464,7 @@ public class DatabaseUpdater {
 		t.setCompositeKey(compositeKey);
 		
 		
-		t = hc.getSQLManager().addTable("hyperconomy_object_data");
+		t = hc.getSQLManager().addTable(TableNames.table("object_data"));
 		f = t.addField("ID", FieldType.INTEGER);f.setPrimaryKey();f.setAutoIncrement();
 		f = t.addField("DATA", FieldType.TEXT);
 
@@ -472,8 +472,8 @@ public class DatabaseUpdater {
 		hc.getSQLManager().saveTables();
 		
 
-		sw.addToQueue("DELETE FROM hyperconomy_settings");
-		sw.addToQueue("INSERT INTO hyperconomy_settings (SETTING, VALUE, TIME) VALUES ('version', '"+requiredDbVersion+"', NOW() )");
+		sw.addToQueue("DELETE FROM " + TableNames.table("settings"));
+		sw.addToQueue("INSERT INTO " + TableNames.table("settings") + " (SETTING, VALUE, TIME) VALUES ('version', '"+requiredDbVersion+"', NOW() )");
 		currentDbVersion = requiredDbVersion;
 		sw.writeSyncQueue();
 		sw.writeSync(writeState);

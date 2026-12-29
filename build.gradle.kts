@@ -84,7 +84,8 @@ dependencies {
     // It implements the Vault Economy interface, so plugins can use either API
     
     // Add any additional dependencies here
-    // testImplementation("org.junit.jupiter:junit-jupiter:5.10.0")
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 java {

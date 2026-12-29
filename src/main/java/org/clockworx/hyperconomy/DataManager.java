@@ -34,6 +34,7 @@ import org.clockworx.hyperconomy.shop.Shop;
 import org.clockworx.hyperconomy.tradeobject.TradeObject;
 import org.clockworx.hyperconomy.util.Backup;
 import org.clockworx.hyperconomy.util.DatabaseUpdater;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class DataManager implements HyperEventListener {
 
@@ -151,27 +152,27 @@ public class DataManager implements HyperEventListener {
 	}
 	
 	public void runDatabaseMaintenance() {
-		hc.getSQLWrite().addToQueue("DELETE FROM hyperconomy_object_data WHERE ID NOT IN (SELECT DATA_ID FROM hyperconomy_objects) AND ID NOT IN (SELECT DATA_ID FROM hyperconomy_chest_shop_items)");
+		hc.getSQLWrite().addToQueue("DELETE FROM " + TableNames.table("object_data") + " WHERE ID NOT IN (SELECT DATA_ID FROM " + TableNames.table("objects") + ") AND ID NOT IN (SELECT DATA_ID FROM " + TableNames.table("chest_shop_items") + ")");
 		hpm.purgeDeadAccounts();
 	}
 	
 	private void loadEconomies() {
 		SQLRead sr = hc.getSQLRead();
 		sr.setErrorLogging(false);
-		QueryResult qr = sr.select("SELECT VALUE FROM hyperconomy_settings WHERE SETTING = 'version'");
+		QueryResult qr = sr.select("SELECT VALUE FROM " + TableNames.table("settings") + " WHERE SETTING = 'version'");
 		sr.setErrorLogging(true);
 		boolean success = du.updateTables(qr);
 		if (!success) {
 			hc.disable(false);
 			return;
 		}
-		qr = sr.select("SELECT NAME FROM hyperconomy_objects LIMIT 1");
+		qr = sr.select("SELECT NAME FROM " + TableNames.table("objects") + " LIMIT 1");
 		if (!qr.next()) {setupDefaultEconomies();}
-		qr = sr.select("SELECT MAX(ID) AS MAX FROM hyperconomy_object_data");
+		qr = sr.select("SELECT MAX(ID) AS MAX FROM " + TableNames.table("object_data"));
 		while (qr.next()) {
 			nextObjectDataId = qr.getInt("MAX") + 1;
 		}
-		qr = sr.select("SELECT * FROM hyperconomy_object_data");
+		qr = sr.select("SELECT * FROM " + TableNames.table("object_data"));
 		while (qr.next()) {
 			int id = qr.getInt("ID");
 			String data = qr.getString("DATA");
@@ -183,7 +184,7 @@ public class DataManager implements HyperEventListener {
 		}
 		if (du.refreshBaseEconomy()) restoreEconomy("base");
 		economies.clear();
-		qr = sr.select("SELECT * FROM hyperconomy_economies");
+		qr = sr.select("SELECT * FROM " + TableNames.table("economies"));
 		boolean successfulLoad = true;
 		while (qr.next()) {
 			String name = qr.getString("NAME");
@@ -214,16 +215,16 @@ public class DataManager implements HyperEventListener {
 		//clear economy and object table of any existing economy data
 		HashMap<String,String> conditions = new HashMap<String,String>();
 		conditions.put("NAME", economy);
-		hc.getSQLWrite().performDelete("hyperconomy_economies", conditions);
+		hc.getSQLWrite().performDelete(TableNames.table("economies"), conditions);
 		conditions = new HashMap<String,String>();
 		conditions.put("ECONOMY", economy);
-		hc.getSQLWrite().performDelete("hyperconomy_objects", conditions);
+		hc.getSQLWrite().performDelete(TableNames.table("objects"), conditions);
 		
 		//add economy to economy table
 		HashMap<String,String> values = new HashMap<String,String>();
 		values.put("NAME", economy);
 		values.put("HYPERACCOUNT", config.getString("shop.default-server-shop-account"));
-		sw.performInsert("hyperconomy_economies", values);
+		sw.performInsert(TableNames.table("economies"), values);
 		
 		//cache original object data CSV in hashmap
 		HashMap<Integer, String> defaultObjectData = new HashMap<Integer, String>();
@@ -253,7 +254,7 @@ public class DataManager implements HyperEventListener {
 					objectValues.put(column, data.getString(column));
 				}
 			}
-			sw.performInsert("hyperconomy_objects", objectValues);
+			sw.performInsert(TableNames.table("objects"), objectValues);
 		}
 		
 		//clean up
@@ -309,7 +310,7 @@ public class DataManager implements HyperEventListener {
 					values.put(column, data.getString(column));
 				}
 			}
-			sw.performInsert("hyperconomy_objects", values);
+			sw.performInsert(TableNames.table("objects"), values);
 		}
 		ft.deleteFile(defaultObjectsPath);
 		ft.deleteFile(defaultObjectDataPath);
@@ -537,7 +538,7 @@ public class DataManager implements HyperEventListener {
 			HashMap<String,String> values = new HashMap<String,String>();
 			values.put("NAME", name);
 			values.put("HYPERACCOUNT", defaultServerShopAccount);
-			sw.performInsert("hyperconomy_economies", values);
+			sw.performInsert(TableNames.table("economies"), values);
 			for (TradeObject ho:templateEconomy.getTradeObjects()) {
 				values = new HashMap<String,String>();
 				values.put("NAME", ho.getName());
@@ -563,7 +564,7 @@ public class DataManager implements HyperEventListener {
 					values.put("INITIATION", "true");
 					values.put("STOCK", 0+"");
 				}
-				sw.performInsert("hyperconomy_objects", values);
+				sw.performInsert(TableNames.table("objects"), values);
 			}
 			sw.writeSyncQueue();
 			sw.writeSync(writeState);
@@ -577,10 +578,10 @@ public class DataManager implements HyperEventListener {
 		if (economy.equalsIgnoreCase("base")) return;
 		HashMap<String,String> conditions = new HashMap<String,String>();
 		conditions.put("ECONOMY", economy);
-		hc.getSQLWrite().performDelete("hyperconomy_objects", conditions);
+		hc.getSQLWrite().performDelete(TableNames.table("objects"), conditions);
 		conditions = new HashMap<String,String>();
 		conditions.put("NAME", economy);
-		hc.getSQLWrite().performDelete("hyperconomy_economies", conditions);
+		hc.getSQLWrite().performDelete(TableNames.table("economies"), conditions);
 		economies.remove(economy);
 		hc.getHyperEventHandler().fireEvent(new HyperEconomyDeletionEvent(economy));
 	}
@@ -670,7 +671,7 @@ public class DataManager implements HyperEventListener {
 		itemDataIdMap.put(newId, data);
 		itemDataDataMap.put(data, newId);
 		itemStackMap.put(new HItemStack(data), newId);
-		String statement = "INSERT INTO hyperconomy_object_data (ID, DATA) VALUES ('" + newId + "', ?)";
+		String statement = "INSERT INTO " + TableNames.table("object_data") + " (ID, DATA) VALUES ('" + newId + "', ?)";
 		WriteStatement ws = new WriteStatement(statement, hc.getSimpleDataLib());
 		ws.addParameter(data);
 		hc.getSQLWrite().addToQueue(ws);

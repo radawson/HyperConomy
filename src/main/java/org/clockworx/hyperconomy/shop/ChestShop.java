@@ -21,6 +21,7 @@ import org.clockworx.hyperconomy.minecraft.HLocation;
 import org.clockworx.hyperconomy.minecraft.HSign;
 import org.clockworx.hyperconomy.tradeobject.TempTradeItem;
 import org.clockworx.hyperconomy.tradeobject.TradeObject;
+import org.clockworx.hyperconomy.util.TableNames;
 
 
 public class ChestShop {
@@ -97,7 +98,7 @@ public class ChestShop {
 		HashMap<String,String> conditions = new HashMap<String,String>();
 		conditions.put("CHEST_ID", i.chestId);
 		conditions.put("DATA_ID", i.dataId+"");
-		hc.getSQLWrite().performDelete("hyperconomy_chest_shop_items", conditions);
+		hc.getSQLWrite().performDelete(TableNames.table("chest_shop_items"), conditions);
 		
 		HashMap<String,String> values = new HashMap<String,String>();
 		values.put("CHEST_ID", i.chestId);
@@ -105,7 +106,7 @@ public class ChestShop {
 		values.put("BUY_PRICE", i.buyPrice+"");
 		values.put("SELL_PRICE", i.sellPrice+"");
 		values.put("TYPE", i.type.name());
-		hc.getSQLWrite().performInsert("hyperconomy_chest_shop_items", values);
+		hc.getSQLWrite().performInsert(TableNames.table("chest_shop_items"), values);
 	}
 	
 	public TradeObject getTradeObject(HItemStack stack) {
@@ -169,7 +170,7 @@ public class ChestShop {
 		values.put("Z", location.getBlockZ()+"");
 		values.put("OWNER", owner.getName());
 		values.put("PRICE_INCREMENT", priceIncrement+"");
-		hc.getSQLWrite().performInsert("hyperconomy_chest_shops", values);
+		hc.getSQLWrite().performInsert(TableNames.table("chest_shops"), values);
 	}
 	
 	public void delete() {
@@ -193,10 +194,10 @@ public class ChestShop {
 	public void deleteFromDatabase() {
 		HashMap<String,String> conditions = new HashMap<String,String>();
 		conditions.put("ID", getId());
-		hc.getSQLWrite().performDelete("hyperconomy_chest_shops", conditions);
+		hc.getSQLWrite().performDelete(TableNames.table("chest_shops"), conditions);
 		conditions = new HashMap<String,String>();
 		conditions.put("CHEST_ID", getId());
-		hc.getSQLWrite().performDelete("hyperconomy_chest_shop_items", conditions);
+		hc.getSQLWrite().performDelete(TableNames.table("chest_shop_items"), conditions);
 	}
 	
 	public String getId() {
@@ -218,7 +219,7 @@ public class ChestShop {
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("ID", getId());
 		values.put("OWNER", owner.getName());
-		hc.getSQLWrite().performUpdate("hyperconomy_chest_shops", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("chest_shops"), values, conditions);
 		sign.setLine(2, "&f" + owner.getName());
 		sign.update();
 	}
@@ -237,7 +238,7 @@ public class ChestShop {
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("ID", getId());
 		values.put("PRICE_INCREMENT", this.priceIncrement+"");
-		hc.getSQLWrite().performUpdate("hyperconomy_chest_shops", values, conditions);
+		hc.getSQLWrite().performUpdate(TableNames.table("chest_shops"), values, conditions);
 	}
 	public HInventory getInventory() {
 		return inventory;

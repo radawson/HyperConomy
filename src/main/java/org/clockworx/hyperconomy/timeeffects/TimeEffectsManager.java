@@ -4,6 +4,7 @@ import java.util.ArrayList;
 
 import org.clockworx.hyperconomy.HyperConomy;
 import regalowl.simpledatalib.sql.QueryResult;
+import org.clockworx.hyperconomy.util.TableNames;
 
 public class TimeEffectsManager {
 
@@ -18,7 +19,7 @@ public class TimeEffectsManager {
 		if (!hc.getConf().getBoolean("enable-feature.time-effects")) return;
 		timeEffects.clear();
 		
-		QueryResult data = hc.getSQLRead().select("SELECT * FROM hyperconomy_time_effects");
+		QueryResult data = hc.getSQLRead().select("SELECT * FROM " + TableNames.table("time_effects"));
 		while (data.next()) {
 			TimeEffectType type = TimeEffectType.fromString(data.getString("TYPE"));
 			if (type == TimeEffectType.NONE) continue;

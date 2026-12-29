@@ -29,6 +29,7 @@ currency:
 sql:
   use-mysql: false
   log-sql-statements: false
+  table-prefix: hyperconomy_
   mysql-connection:
     username: default_username
     port: 3306

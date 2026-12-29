@@ -50,6 +50,7 @@ public class UpdateYML {
 
 		cfg.setDefault("sql.use-mysql", false);
 		cfg.setDefault("sql.log-sql-statements", false);
+		cfg.setDefault("sql.table-prefix", "hyperconomy_");
 		cfg.setDefault("sql.mysql-connection.username", "default_username");
 		cfg.setDefault("sql.mysql-connection.port", 3306);
 		cfg.setDefault("sql.mysql-connection.password", "default_password");		
