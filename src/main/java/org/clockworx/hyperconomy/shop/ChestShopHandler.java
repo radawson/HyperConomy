@@ -41,6 +41,7 @@ import org.clockworx.hyperconomy.transaction.PlayerTransaction;
 import org.clockworx.hyperconomy.transaction.TransactionResponse;
 import org.clockworx.hyperconomy.transaction.TransactionType;
 import org.clockworx.hyperconomy.util.LanguageFile;
+import org.clockworx.hyperconomy.util.LoadGuard;
 import org.clockworx.hyperconomy.util.TableNames;
 
 public class ChestShopHandler implements HyperEventListener {
@@ -51,13 +52,17 @@ public class ChestShopHandler implements HyperEventListener {
 	private ConcurrentHashMap<HLocation, ChestShop> chestShops = new ConcurrentHashMap<HLocation, ChestShop>();
 	private int maxChestShopsPerPlayer;
 	private boolean limitChestShops;
+	private boolean chestShopsEnabled;
+	private boolean chestShopsLoaded;
 
 	public ChestShopHandler(HyperConomy hc) {
 		this.hc = hc;
 		em = hc.getDataManager();
 		L = hc.getLanguageFile();
-		if (hc.getConf().getBoolean("enable-feature.chest-shops")) {
-			hc.getHyperEventHandler().registerListener(this);
+		chestShopsEnabled = hc.getConf().getBoolean("enable-feature.chest-shops");
+		// Always listen for SHOP so COMPLETE still fires when chest shops are disabled.
+		hc.getHyperEventHandler().registerListener(this);
+		if (chestShopsEnabled) {
 			maxChestShopsPerPlayer = hc.getConf().getInt("chest-shop.max-per-player");
 			limitChestShops = hc.getConf().getBoolean("chest-shop.limit-chest-shops");
 		}		
@@ -66,45 +71,77 @@ public class ChestShopHandler implements HyperEventListener {
 
 	
 	private void loadChestShops() {
+		if (!chestShopsEnabled) {
+			fireChestShopsLoaded();
+			return;
+		}
 		try {
 			chestShops.clear();
 			new Thread(new Runnable() {
 				public void run() {
-					SQLRead sr = hc.getSQLRead();
-					QueryResult dbData = sr.select("SELECT * FROM " + TableNames.table("chest_shops"));
-					while (dbData.next()) {
-						String w = dbData.getString("WORLD");
-						int x = dbData.getInt("X");
-						int y = dbData.getInt("Y");
-						int z = dbData.getInt("Z");
-						HyperAccount owner = hc.getDataManager().getAccount(dbData.getString("OWNER"));
-						long priceIncrement = Long.parseLong(dbData.getString("PRICE_INCREMENT"));
-						HLocation l = new HLocation(w,x,y,z);
-						chestShops.put(l, new ChestShop(hc, l, owner, priceIncrement));
-					}
-					dbData.close();
-					dbData = sr.select("SELECT * FROM " + TableNames.table("chest_shop_items") + " csi INNER JOIN " + TableNames.table("object_data") + " od ON csi.DATA_ID = od.ID");
-					while (dbData.next()) {
-						String chestId = dbData.getString("CHEST_ID");
-						int dataId = dbData.getInt("DATA_ID");
-						String data = dbData.getString("DATA");
-						double buyPrice = dbData.getDouble("BUY_PRICE");
-						double sellPrice = dbData.getDouble("SELL_PRICE");
-						ChestShopType type = ChestShopType.fromString(dbData.getString("TYPE"));
-						HLocation l = HLocation.fromBlockString(chestId);
-						ChestShop cs = chestShops.get(l);
-						if (cs == null) continue;
-						cs.setCustomPriceItem(chestId, dataId, data, buyPrice, sellPrice, type);
-					}
-					dbData.close();
-					dbData = null;	
-					hc.getDebugMode().ayncDebugConsoleMessage("Chest shops loaded.");
-					hc.getHyperEventHandler().fireEventFromAsyncThread(new DataLoadEvent(DataLoadType.CHEST_SHOPS));
+					LoadGuard.runThenAdvance(hc, "load chest shops", new Runnable() {
+						public void run() {
+							SQLRead sr = hc.getSQLRead();
+							QueryResult dbData = sr.select("SELECT * FROM " + TableNames.table("chest_shops"));
+							while (dbData.next()) {
+								try {
+									String w = dbData.getString("WORLD");
+									int x = dbData.getInt("X");
+									int y = dbData.getInt("Y");
+									int z = dbData.getInt("Z");
+									HyperAccount owner = hc.getDataManager().getAccount(dbData.getString("OWNER"));
+									long priceIncrement = Long.parseLong(dbData.getString("PRICE_INCREMENT"));
+									HLocation l = new HLocation(w,x,y,z);
+									chestShops.put(l, new ChestShop(hc, l, owner, priceIncrement));
+								} catch (Throwable rowError) {
+									LoadGuard.log(hc, "load chest shop row", rowError);
+								}
+							}
+							dbData.close();
+							dbData = sr.select("SELECT * FROM " + TableNames.table("chest_shop_items") + " csi INNER JOIN " + TableNames.table("object_data") + " od ON csi.DATA_ID = od.ID");
+							while (dbData.next()) {
+								try {
+									String chestId = dbData.getString("CHEST_ID");
+									int dataId = dbData.getInt("DATA_ID");
+									String data = dbData.getString("DATA");
+									double buyPrice = dbData.getDouble("BUY_PRICE");
+									double sellPrice = dbData.getDouble("SELL_PRICE");
+									ChestShopType type = ChestShopType.fromString(dbData.getString("TYPE"));
+									HLocation l = HLocation.fromBlockString(chestId);
+									ChestShop cs = chestShops.get(l);
+									if (cs == null) continue;
+									cs.setCustomPriceItem(chestId, dataId, data, buyPrice, sellPrice, type);
+								} catch (Throwable itemError) {
+									LoadGuard.log(hc, "load chest shop item", itemError);
+								}
+							}
+							dbData.close();
+							dbData = null;	
+							hc.getDebugMode().ayncDebugConsoleMessage("Chest shops loaded.");
+						}
+					}, new Runnable() {
+						public void run() {
+							fireChestShopsLoaded();
+						}
+					});
 				}
 			}).start();
-		} catch (Exception e) {
-			hc.gSDL().getErrorWriter().writeError(e);
+		} catch (Throwable e) {
+			LoadGuard.log(hc, "start chest shop load", e);
+			fireChestShopsLoaded();
 		}
+	}
+
+	/**
+	 * Marks chest shops loaded and advances the startup chain to {@code CHEST_SHOPS}.
+	 * DataManager then fires {@code COMPLETE}, which registers command handlers.
+	 */
+	private void fireChestShopsLoaded() {
+		if (chestShopsLoaded) {
+			return;
+		}
+		chestShopsLoaded = true;
+		hc.getHyperEventHandler().fireEventFromAsyncThread(new DataLoadEvent(DataLoadType.CHEST_SHOPS));
 	}
 	
 
@@ -700,7 +737,7 @@ public class ChestShopHandler implements HyperEventListener {
 		ArrayList<ChestShop> playerChestShops = new ArrayList<ChestShop>();
 		if (!hc.enabled()) return playerChestShops;
 		for (ChestShop cs:chestShops.values()) {
-			if (cs.getOwner().equals(hp)) {
+			if (cs.getOwner() != null && cs.getOwner().equals(hp)) {
 				playerChestShops.add(cs);
 			}
 		}
@@ -722,6 +759,9 @@ public class ChestShopHandler implements HyperEventListener {
 			if (dle.loadType == DataLoadType.SHOP) {
 				loadChestShops();
 			}
+		}
+		if (!chestShopsEnabled) {
+			return;
 		}
 		if (!hc.loaded()) {
 			if (event instanceof HPlayerInteractEvent) {

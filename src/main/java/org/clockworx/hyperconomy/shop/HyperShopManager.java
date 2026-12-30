@@ -13,6 +13,7 @@ import org.clockworx.hyperconomy.event.HyperEvent;
 import org.clockworx.hyperconomy.event.HyperEventListener;
 import org.clockworx.hyperconomy.minecraft.HLocation;
 import regalowl.simpledatalib.file.FileConfiguration;
+import org.clockworx.hyperconomy.util.LoadGuard;
 import org.clockworx.hyperconomy.util.TableNames;
 
 public class HyperShopManager implements HyperEventListener {
@@ -24,6 +25,7 @@ public class HyperShopManager implements HyperEventListener {
 	
 	private ConcurrentHashMap<String, Shop> shops = new ConcurrentHashMap<String, Shop>();
 	private boolean useShops;
+	private boolean shopsLoaded;
 	private long shopinterval;
 	
 	public HyperShopManager(HyperConomy hc) {
@@ -41,7 +43,17 @@ public class HyperShopManager implements HyperEventListener {
 			if (!(devent.loadType == DataLoadType.DEFAULT_ACCOUNT)) return;
 			new Thread(new Runnable() {
 				public void run() {
-					loadData();
+					LoadGuard.runThenAdvance(hc, "load shops", new Runnable() {
+						public void run() {
+							loadData();
+						}
+					}, new Runnable() {
+						public void run() {
+							if (!shopsLoaded) {
+								fireShopsLoaded();
+							}
+						}
+					});
 				}
 			}).start();
 		}
@@ -54,28 +66,32 @@ public class HyperShopManager implements HyperEventListener {
 		shops.clear();
 		QueryResult shopData = hc.getSQLRead().select("SELECT * FROM " + TableNames.table("shops"));
 		while (shopData.next()) {
-			String type = shopData.getString("TYPE");
-			HyperAccount owner = hc.getDataManager().getAccount(shopData.getString("OWNER"));
-			if (owner == null) continue;
-			if (type.equalsIgnoreCase("server")) {
-				if (!useShops) {continue;}
-				String name = shopData.getString("NAME");
-				HLocation p1 = new HLocation(shopData.getString("WORLD"), shopData.getInt("P1X"), shopData.getInt("P1Y"), shopData.getInt("P1Z"));
-				HLocation p2 = new HLocation(shopData.getString("WORLD"), shopData.getInt("P2X"), shopData.getInt("P2Y"), shopData.getInt("P2Z"));
-				Shop shop = new ServerShop(hc, name, shopData.getString("ECONOMY"), owner, shopData.getString("MESSAGE"), p1, p2, shopData.getString("BANNED_OBJECTS"));
-				shops.put(name, shop);
-			} else if (type.equalsIgnoreCase("player")) {
-				if (!useShops) {continue;}
-				if (!config.getBoolean("enable-feature.player-shops")) {continue;}
-				String name = shopData.getString("NAME");
-				HLocation p1 = new HLocation(shopData.getString("WORLD"), shopData.getInt("P1X"), shopData.getInt("P1Y"), shopData.getInt("P1Z"));
-				HLocation p2 = new HLocation(shopData.getString("WORLD"), shopData.getInt("P2X"), shopData.getInt("P2Y"), shopData.getInt("P2Z"));
-				Shop shop = new PlayerShop(hc, name, shopData.getString("ECONOMY"), owner, shopData.getString("MESSAGE"), p1, p2, shopData.getString("BANNED_OBJECTS"), shopData.getString("ALLOWED_PLAYERS"), (shopData.getString("USE_ECONOMY_STOCK").equalsIgnoreCase("1")) ? true : false);
-				shops.put(name, shop);
-			} else if (type.equalsIgnoreCase("global")) {
-				if (useShops) {continue;}
-				Shop shop = new GlobalShop(hc, "GlobalShop", "default", hc.getHyperPlayerManager().getDefaultServerShopAccount(), shopData.getString("BANNED_OBJECTS"));
-				shops.put("GlobalShop", shop);
+			try {
+				String type = shopData.getString("TYPE");
+				HyperAccount owner = hc.getDataManager().getAccount(shopData.getString("OWNER"));
+				if (owner == null) continue;
+				if (type.equalsIgnoreCase("server")) {
+					if (!useShops) {continue;}
+					String name = shopData.getString("NAME");
+					HLocation p1 = new HLocation(shopData.getString("WORLD"), shopData.getInt("P1X"), shopData.getInt("P1Y"), shopData.getInt("P1Z"));
+					HLocation p2 = new HLocation(shopData.getString("WORLD"), shopData.getInt("P2X"), shopData.getInt("P2Y"), shopData.getInt("P2Z"));
+					Shop shop = new ServerShop(hc, name, shopData.getString("ECONOMY"), owner, shopData.getString("MESSAGE"), p1, p2, shopData.getString("BANNED_OBJECTS"));
+					shops.put(name, shop);
+				} else if (type.equalsIgnoreCase("player")) {
+					if (!useShops) {continue;}
+					if (!config.getBoolean("enable-feature.player-shops")) {continue;}
+					String name = shopData.getString("NAME");
+					HLocation p1 = new HLocation(shopData.getString("WORLD"), shopData.getInt("P1X"), shopData.getInt("P1Y"), shopData.getInt("P1Z"));
+					HLocation p2 = new HLocation(shopData.getString("WORLD"), shopData.getInt("P2X"), shopData.getInt("P2Y"), shopData.getInt("P2Z"));
+					Shop shop = new PlayerShop(hc, name, shopData.getString("ECONOMY"), owner, shopData.getString("MESSAGE"), p1, p2, shopData.getString("BANNED_OBJECTS"), shopData.getString("ALLOWED_PLAYERS"), (shopData.getString("USE_ECONOMY_STOCK").equalsIgnoreCase("1")) ? true : false);
+					shops.put(name, shop);
+				} else if (type.equalsIgnoreCase("global")) {
+					if (useShops) {continue;}
+					Shop shop = new GlobalShop(hc, "GlobalShop", "default", hc.getHyperPlayerManager().getDefaultServerShopAccount(), shopData.getString("BANNED_OBJECTS"));
+					shops.put("GlobalShop", shop);
+				}
+			} catch (Throwable shopError) {
+				LoadGuard.log(hc, "load shop row", shopError);
 			}
 		}
 		shopData.close();
@@ -83,10 +99,25 @@ public class HyperShopManager implements HyperEventListener {
 			Shop shop = new GlobalShop(hc, "GlobalShop", "default", hc.getHyperPlayerManager().getDefaultServerShopAccount());
 			shops.put("GlobalShop", shop);
 		}
+		fireShopsLoaded();
+		try {
+			stopShopCheck();
+			startShopCheck();
+		} catch (Throwable shopCheckError) {
+			LoadGuard.log(hc, "start shop check", shopCheckError);
+		}
+	}
+
+	/**
+	 * Marks shops loaded and advances the startup chain to {@code SHOP}.
+	 */
+	private void fireShopsLoaded() {
+		if (shopsLoaded) {
+			return;
+		}
+		shopsLoaded = true;
 		hc.getHyperEventHandler().fireEventFromAsyncThread(new DataLoadEvent(DataLoadType.SHOP));
 		hc.getDebugMode().ayncDebugConsoleMessage("Shops loaded.");
-		stopShopCheck();
-		startShopCheck();
 	}
 	
 	

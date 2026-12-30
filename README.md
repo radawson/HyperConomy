@@ -78,7 +78,7 @@ GitHub Actions runs this build on pushes to `master` and on pull requests, and u
 * **Database Support**: MySQL, SQLite, and PostgreSQL support via Hibernate
 * **Configurable Table Prefix**: `sql.table-prefix` defaults to `hyperconomy_`, preserving existing table names
 * **Modern Architecture**: Built on Paper API with modern Java patterns
-* **Paper plugin commands**: `paper-plugin.yml` keeps HyperConomy a Paper plugin so Essentials, ServiceIO, CoinOfTheRealm, WorldGuard, WorldEdit, and Villages load first. Commands are registered at runtime from `plugin.yml` through Paper's lifecycle command API. Permissions and defaults are declared in `paper-plugin.yml`.
+* **Paper plugin commands**: `paper-plugin.yml` keeps HyperConomy a Paper plugin so Essentials, ServiceIO, CoinOfTheRealm, WorldGuard, WorldEdit, and Villages load first. Commands are registered at runtime from `plugin.yml` through Paper's lifecycle command API. Permissions and defaults are declared in `paper-plugin.yml`. Startup logs `HyperConomy data loaded: N economies, M players` when command handlers are registered.
 * **Shopkeepers Integration**: Compatible with Shopkeepers plugin
 * **Migration System**: Automatic database migrations using Flyway
 

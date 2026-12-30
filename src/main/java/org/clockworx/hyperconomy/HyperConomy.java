@@ -77,6 +77,7 @@ import org.clockworx.hyperconomy.economy.location.LocationEconomyManager;
 import org.clockworx.hyperconomy.integration.ShopkeepersIntegration;
 import org.clockworx.hyperconomy.util.DebugMode;
 import org.clockworx.hyperconomy.util.History;
+import org.clockworx.hyperconomy.util.LoadGuard;
 import org.clockworx.hyperconomy.util.HyperLock;
 import org.clockworx.hyperconomy.util.LanguageFile;
 import org.clockworx.hyperconomy.util.LibraryManager;
@@ -158,27 +159,7 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 		if (event instanceof DataLoadEvent) {
 			DataLoadEvent devent = (DataLoadEvent)event;
 			if (devent.loadType == DataLoadType.COMPLETE) {
-				hist = new History(this);
-				itdi = new ItemDisplayHandler(this);
-				isign = new InfoSignHandler(this);
-				fsh = mc.getFrameShopHandler();
-				tem = new TimeEffectsManager(this);
-				hcweb = new HyperConomy_Web(this);
-				registerCommands();
-				if (locationEconomyManager != null) {
-					try {
-						locationEconomyManager.reload();
-						locationEconomyManager.updateOnlinePlayers();
-					} catch (Throwable locationError) {
-						getMC().logSevere("[HyperConomy] Location economy reload failed: " + locationError.getMessage());
-					}
-				}
-				loaded.set(true);;
-				hl.setLoadLock(false);
-				mc.setListenerState(false);
-				dMode.syncDebugConsoleMessage("Data loading completed.");
-				UpdateChecker uc = new UpdateChecker(this);
-				uc.runCheck();
+				finishLoad();
 			} else if (devent.loadType == DataLoadType.LIBRARIES) {
 				if (lm.dependencyError()) {
 					disable(true);
@@ -243,6 +224,105 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 		rgs = new RemoteGUIServer(this);
 		dMode.syncDebugConsoleMessage("Data loading started.");
 		heh.fireEvent(new DataLoadEvent(DataLoadType.START));
+		scheduleLoadWatchdog();
+	}
+
+	/**
+	 * Creates History, registers command handlers, and marks data loaded.
+	 * Failures are logged with a stack trace; command registration still runs
+	 * so console commands are not left on the "still loading" reply.
+	 */
+	private void finishLoad() {
+		if (loaded.get()) {
+			return;
+		}
+		try {
+			hist = new History(this);
+		} catch (Throwable historyError) {
+			LoadGuard.log(this, "History", historyError);
+		}
+		try {
+			itdi = new ItemDisplayHandler(this);
+		} catch (Throwable displayError) {
+			LoadGuard.log(this, "ItemDisplayHandler", displayError);
+		}
+		try {
+			isign = new InfoSignHandler(this);
+		} catch (Throwable signError) {
+			LoadGuard.log(this, "InfoSignHandler", signError);
+		}
+		try {
+			fsh = mc.getFrameShopHandler();
+		} catch (Throwable frameError) {
+			LoadGuard.log(this, "FrameShopHandler", frameError);
+		}
+		try {
+			tem = new TimeEffectsManager(this);
+		} catch (Throwable timeError) {
+			LoadGuard.log(this, "TimeEffectsManager", timeError);
+		}
+		try {
+			hcweb = new HyperConomy_Web(this);
+		} catch (Throwable webError) {
+			LoadGuard.log(this, "HyperConomy_Web", webError);
+		}
+		try {
+			registerCommands();
+		} catch (Throwable commandError) {
+			LoadGuard.log(this, "registerCommands", commandError);
+		}
+		if (locationEconomyManager != null) {
+			try {
+				locationEconomyManager.reload();
+				locationEconomyManager.updateOnlinePlayers();
+			} catch (Throwable locationError) {
+				LoadGuard.log(this, "location economy reload", locationError);
+			}
+		}
+		loaded.set(true);
+		if (hl != null) {
+			hl.setLoadLock(false);
+		}
+		mc.setListenerState(false);
+		int economyCount = 0;
+		int playerCount = 0;
+		try {
+			if (dm != null) {
+				economyCount = dm.getEconomyList().size();
+				if (dm.getHyperPlayerManager() != null) {
+					playerCount = dm.getHyperPlayerManager().getHyperPlayers().size();
+				}
+			}
+		} catch (Throwable countError) {
+			LoadGuard.log(this, "count loaded data", countError);
+		}
+		mc.logInfo("HyperConomy data loaded: " + economyCount + " economies, " + playerCount + " players");
+		if (dMode != null) {
+			dMode.syncDebugConsoleMessage("Data loading completed.");
+		}
+		try {
+			UpdateChecker uc = new UpdateChecker(this);
+			uc.runCheck();
+		} catch (Throwable updateError) {
+			LoadGuard.log(this, "UpdateChecker", updateError);
+		}
+	}
+
+	/**
+	 * Logs a clear error when startup has not reached {@code COMPLETE}.
+	 */
+	private void scheduleLoadWatchdog() {
+		try {
+			mc.runTaskLater(new Runnable() {
+				public void run() {
+					if (!loaded.get() && loadingStarted.get()) {
+						mc.logSevere("[HyperConomy] Data load has not completed. Commands stay unavailable until load finishes. Check the log for load-step errors.");
+					}
+				}
+			}, 1200L);
+		} catch (Throwable watchdogError) {
+			LoadGuard.log(this, "load watchdog", watchdogError);
+		}
 	}
 	
 	private void preEnable() {

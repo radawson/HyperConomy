@@ -3,7 +3,15 @@ package org.clockworx.hyperconomy.event;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.clockworx.hyperconomy.HyperConomy;
+import org.clockworx.hyperconomy.util.LoadGuard;
 
+/**
+ * Dispatches HyperConomy events to registered listeners.
+ *
+ * <p>A listener failure is logged with a stack trace and does not prevent later
+ * listeners from receiving the same event. Startup load depends on that: if one
+ * listener throws, {@code CHEST_SHOPS} and {@code COMPLETE} must still run.
+ */
 public class HyperEventHandler {
 	
 	private HyperConomy hc;
@@ -29,8 +37,19 @@ public class HyperEventHandler {
     	listeners.clear();
     }
 	
+	/**
+	 * Schedules {@code event} on the main thread. If the scheduler rejects the
+	 * task, the event is fired on the current thread so loading cannot stall.
+	 *
+	 * @param event event to fire
+	 */
 	public void fireEventFromAsyncThread(HyperEvent event) {
-		hc.getMC().runTask(new EventFire(event));
+		try {
+			hc.getMC().runTask(new EventFire(event));
+		} catch (Throwable scheduleError) {
+			LoadGuard.log(hc, "schedule event " + eventName(event), scheduleError);
+			fireEvent(event);
+		}
 	}
 	
 	
@@ -44,12 +63,30 @@ public class HyperEventHandler {
 		}
     }
 	
+	/**
+	 * Fires {@code event} to every listener. Failures are logged and skipped.
+	 *
+	 * @param event event to fire
+	 * @return the same event
+	 */
 	public HyperEvent fireEvent(HyperEvent event) {
 		for (HyperEventListener listener:listeners) {
-			listener.handleHyperEvent(event);
-			event.setFiredSuccessfully();
+			try {
+				listener.handleHyperEvent(event);
+				event.setFiredSuccessfully();
+			} catch (Throwable listenerError) {
+				LoadGuard.log(hc, "event listener " + listener.getClass().getName()
+						+ " for " + eventName(event), listenerError);
+			}
 		}
 		return event;
+	}
+
+	private static String eventName(HyperEvent event) {
+		if (event instanceof DataLoadEvent dataLoadEvent) {
+			return "DataLoadEvent." + dataLoadEvent.loadType;
+		}
+		return event == null ? "null" : event.getClass().getSimpleName();
 	}
 	
 }
