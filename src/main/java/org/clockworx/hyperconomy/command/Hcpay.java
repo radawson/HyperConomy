@@ -27,9 +27,16 @@ public class Hcpay extends BaseCommand implements HyperCommand{
 					return data;
 				}
 				if (dm.accountExists(recipient)) {
+					HyperAccount rAccount = dm.getAccount(recipient);
+					if (hc.getCurrencyManager() != null && hc.getCurrencyManager().isItemBased()
+							&& rAccount instanceof HyperPlayer
+							&& !((HyperPlayer) rAccount).isOnline()
+							&& !hc.getCurrencyManager().isPerCityBanks()) {
+						data.addResponse("That player must be online to receive item currency.");
+						return data;
+					}
 					if (hp.hasBalance(amount)) {
 						hp.withdraw(amount);
-						HyperAccount rAccount = dm.getAccount(recipient);
 						if (rAccount instanceof HyperPlayer) {
 							HyperPlayer rPlayer = (HyperPlayer)rAccount;
 							MessageBuilder mb = new MessageBuilder(hc, "HCPAY_PAID");
@@ -37,7 +44,7 @@ public class Hcpay extends BaseCommand implements HyperCommand{
 							mb.setPlayerName(hp.getName());
 							if (rPlayer.isOnline()) rPlayer.sendMessage(mb.build());
 						}
-						dm.getAccount(recipient).deposit(amount);
+						rAccount.deposit(amount);
 						data.addResponse(L.f(L.get("MONEY_PAID"), amount, recipient));
 					} else {
 						data.addResponse(L.get("INSUFFICIENT_FUNDS"));

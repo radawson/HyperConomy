@@ -166,6 +166,9 @@ public class DataManager implements HyperEventListener {
 			hc.disable(false);
 			return;
 		}
+		if (hc.getCurrencyManager() != null) {
+			hc.getCurrencyManager().getCityBanks().load();
+		}
 		qr = sr.select("SELECT NAME FROM " + TableNames.table("objects") + " LIMIT 1");
 		if (!qr.next()) {setupDefaultEconomies();}
 		qr = sr.select("SELECT MAX(ID) AS MAX FROM " + TableNames.table("object_data"));

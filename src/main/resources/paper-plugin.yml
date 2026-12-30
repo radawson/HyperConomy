@@ -16,4 +16,7 @@ dependencies:
     ServiceIO:
       load: AFTER
       required: false
+    CoinOfTheRealm:
+      load: BEFORE
+      required: false
 

@@ -116,20 +116,22 @@ HyperConomy supports creating unlimited separate economies.
 
 ## Currency System
 
-HyperConomy supports two currency modes:
+HyperConomy supports two currency modes. The default remains balance currency.
 
 ### Item-Based Currency
-Uses physical items (e.g., gold nuggets) as currency.
+Uses a configured item as money. Operators pick any namespaced id, such as `minecraft:gold_nugget` or a custom item like `cotr:coin`.
 
 **Configuration:**
-- Material selection
-- Custom display name
-- Custom model data support
+- `currency.provider: item`
+- `currency.item` namespaced id
+- Match mode for material, `item_model`, PDC/custom data, or custom model data
+- Optional Coin of the Realm hook used only to create authentic `cotr:coin` stacks
 
 **Features:**
-- Physical currency items
-- Inventory-based transactions
-- Visual currency representation
+- Physical currency items in the player inventory
+- Vanilla materials and custom items
+- Inventory-based buy, sell, pay, give, and set-balance
+- Optional per-city banks on top of the item wallet
 
 ### Balance-Based Currency
 Traditional balance-based economy (default with external economy plugins).
@@ -138,6 +140,17 @@ Traditional balance-based economy (default with external economy plugins).
 - Digital currency
 - Account balances
 - Transaction history
+
+### Per-City Banks
+When `economy.per-city-banks` is enabled, each player has one bank per economy. Inventory money can be spent in any city. A bank balance in Westeros cannot be spent in Saxony.
+
+- `/hcbank deposit <amount>` moves wallet funds into the current city's bank
+- `/hcbank withdraw <amount>` moves city-bank funds back to the wallet
+- `/hcbank balance [economy]` shows the city bank and wallet
+- `/hcbank cities` lists that player's city banks
+- `/hcbank admin <player> [economy]` shows another player's city banks
+- Purchases draw inventory first, then the current city's bank, unless `economy.purchase-source` is `bank-then-inventory`
+- Sales pay inventory by default, or the current city's bank when `economy.sale-destination: bank`
 
 ## Pricing System
 

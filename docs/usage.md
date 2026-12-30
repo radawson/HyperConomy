@@ -219,6 +219,18 @@ Lock down shops and most commands (admin only).
 
 ## Economy Commands
 
+### `/hcbank` city banks
+When `economy.per-city-banks` is `true`, `/hcbank` also manages the current city's bank. Named player banks still use the older `/hcbank deposit <bank> <amount>` form.
+
+**Usage:**
+- `/hcbank balance [economy]` - Show the city bank and wallet
+- `/hcbank deposit <amount>` - Move wallet funds into the current city's bank
+- `/hcbank withdraw <amount>` - Move city-bank funds back to the wallet
+- `/hcbank cities` - List your city-bank balances
+- `/hcbank admin <player> [economy]` - View another player's city banks (`hyperconomy.admin`)
+
+**Permission:** `hyperconomy.bank`
+
 ### `/hcpay` or `/hcp`
 Pay another player or account.
 

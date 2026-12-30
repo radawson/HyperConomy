@@ -319,9 +319,8 @@ public class ChestShopHandler implements HyperEventListener {
 					
 					
 								
-					double bal = owner.getBalance();
 					double cost = tradeObject.getSellPrice(tradeItem.getAmount());
-					if (bal < cost) {
+					if (!hc.getCurrencyManager().hasAccountPurchaseFunds(owner, cost)) {
 						clicker.sendMessage(L.f(L.get("PLAYER_DOESNT_HAVE_ENOUGH_MONEY"), owner.getName()));
 						cs.setViewerMenuTitle(clicker, "Shop has insufficient funds.");
 						clicker.setItemOnCursor(null);
@@ -391,9 +390,8 @@ public class ChestShopHandler implements HyperEventListener {
 					
 					
 								
-					double bal = owner.getBalance();
 					double cost = tradeObject.getSellPrice(tradeItem.getAmount());
-					if (bal < cost) {
+					if (!hc.getCurrencyManager().hasAccountPurchaseFunds(owner, cost)) {
 						clicker.sendMessage(L.f(L.get("PLAYER_DOESNT_HAVE_ENOUGH_MONEY"), owner.getName()));
 						cs.setViewerMenuTitle(clicker, "Shop has insufficient funds.");
 						cs.refreshMenu();

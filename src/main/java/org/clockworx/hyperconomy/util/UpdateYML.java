@@ -40,12 +40,26 @@ public class UpdateYML {
 		cfg.setDefault("economy-plugin.hook-internal-economy-into-serviceio", false);
 		cfg.setDefault("economy-plugin.starting-player-account-balance", 0);
 		
-		// Currency system configuration
-		cfg.setDefault("currency.type", "ITEM");
+		// Currency system configuration. Unset provider stays balance so existing
+		// servers keep Vault/ServiceIO or internal-account behaviour.
+		cfg.setDefault("currency.provider", "balance");
+		cfg.setDefault("currency.item", "minecraft:gold_nugget");
+		cfg.setDefault("currency.item-match", "auto");
+		cfg.setDefault("currency.item-model", null);
+		cfg.setDefault("currency.item-pdc-key", null);
+		cfg.setDefault("currency.item-material", "GOLD_NUGGET");
+		cfg.setDefault("currency.item-display-name", null);
+		cfg.setDefault("currency.item-custom-model-data", null);
+		cfg.setDefault("currency.item-value", 1);
+		cfg.setDefault("currency.item-hook", "auto");
+		cfg.setDefault("currency.type", "BALANCE");
 		cfg.setDefault("currency.item.material", "GOLD_NUGGET");
 		cfg.setDefault("currency.item.display-name", "Gold Nugget");
 		cfg.setDefault("currency.item.custom-model-data", null);
-		cfg.setDefault("currency.balance-mode", false);
+		cfg.setDefault("currency.balance-mode", true);
+		cfg.setDefault("economy.per-city-banks", false);
+		cfg.setDefault("economy.purchase-source", "inventory-then-bank");
+		cfg.setDefault("economy.sale-destination", "inventory");
 		
 
 		cfg.setDefault("sql.use-mysql", false);

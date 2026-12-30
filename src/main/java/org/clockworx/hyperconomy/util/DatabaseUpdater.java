@@ -49,6 +49,7 @@ public class DatabaseUpdater {
 		tables.add("time_effects");
 		tables.add("chest_shops");
 		tables.add("chest_shop_items");
+		tables.add("city_banks");
 	}
 	
 	public boolean refreshBaseEconomy() {
@@ -81,6 +82,7 @@ public class DatabaseUpdater {
 		if (qr.next()) {
 			currentDbVersion = Double.parseDouble(qr.getString("VALUE"));
 			loadTables();
+			ensureCityBanksTable();
 			if (currentDbVersion == 1.34) {//adds ability for player shops to behave like server shops
 				Table t = hc.getSQLManager().getTable(TableNames.table("shops"));
 				Field f = t.generateField("USE_ECONOMY_STOCK", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();f.setDefault("1");
@@ -462,7 +464,8 @@ public class DatabaseUpdater {
 		f = t.addField("SELL_PRICE", FieldType.DOUBLE);f.setNotNull();
 		f = t.addField("TYPE", FieldType.VARCHAR);f.setFieldSize(40);f.setNotNull();
 		t.setCompositeKey(compositeKey);
-		
+
+		addCityBanksTable();
 		
 		t = hc.getSQLManager().addTable(TableNames.table("object_data"));
 		f = t.addField("ID", FieldType.INTEGER);f.setPrimaryKey();f.setAutoIncrement();
@@ -478,7 +481,32 @@ public class DatabaseUpdater {
 		sw.writeSyncQueue();
 		sw.writeSync(writeState);
 	}
-	
-	
+
+	/**
+	 * Creates the per-player, per-economy bank table on existing databases.
+	 * The schema version stays at {@link #requiredDbVersion} so current installs
+	 * keep loading; the table is added only when it is missing.
+	 */
+	private void ensureCityBanksTable() {
+		if (hc.getSQLManager().getTable(TableNames.table("city_banks")) != null) {
+			return;
+		}
+		addCityBanksTable();
+		hc.getSQLManager().saveTables();
+	}
+
+	/**
+	 * Registers the {@code city_banks} table definition.
+	 */
+	private void addCityBanksTable() {
+		Table t = hc.getSQLManager().addTable(TableNames.table("city_banks"));
+		ArrayList<Field> compositeKey = new ArrayList<Field>();
+		Field f = t.addField("PLAYER", FieldType.VARCHAR);f.setFieldSize(255);f.setNotNull();
+		compositeKey.add(f);
+		f = t.addField("ECONOMY", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();
+		compositeKey.add(f);
+		f = t.addField("BALANCE", FieldType.DOUBLE);f.setNotNull();f.setDefault("0");
+		t.setCompositeKey(compositeKey);
+	}
 	
 }
