@@ -26,6 +26,8 @@ repositories {
     maven("https://nexus.hc.to/content/repositories/pub_releases")
     // WorldGuard / WorldEdit APIs for optional location-economy hooks
     maven("https://maven.enginehub.org/repo/")
+    // Citizens API for optional NPC detection
+    maven("https://maven.citizensnpcs.co/repo")
     // Local Maven repository for SimpleDataLib
     mavenLocal()
 }
@@ -98,6 +100,14 @@ dependencies {
     compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.3.9") { isTransitive = false }
     compileOnly("com.sk89q.worldedit:worldedit-core:7.3.9") { isTransitive = false }
     compileOnly(sourceSets["stubs"].output)
+
+    // Citizens is a soft runtime hook. compileOnly and non-transitive so the
+    // plugin still loads when Citizens is absent. CitizensNpcHook is the only
+    // class that references CitizensAPI, and it is loaded only when Citizens
+    // is present.
+    compileOnly("net.citizensnpcs:citizens-main:2.0.44-SNAPSHOT") {
+        isTransitive = false
+    }
     
     // Add any additional dependencies here
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")

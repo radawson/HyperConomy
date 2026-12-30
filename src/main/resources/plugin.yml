@@ -10,7 +10,7 @@ version: ${project.version}
 api-version: 1.21
 author: RegalOwl, ClockWorX
 website: https://github.com/radawson/HyperConomy
-softdepend: [Essentials, ServiceIO, CoinOfTheRealm, WorldGuard, WorldEdit, Villages]
+softdepend: [Essentials, ServiceIO, CoinOfTheRealm, WorldGuard, WorldEdit, Villages, Citizens]
 commands:
    buy:
       description: Buys items.

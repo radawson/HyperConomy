@@ -179,5 +179,7 @@ public class UpdateYML {
 		
 		cfg.setDefault("chest-shop.limit-chest-shops", true);
 		cfg.setDefault("chest-shop.max-per-player", 5);
+		cfg.setDefault("npc.ignore-names", new java.util.ArrayList<String>());
+		cfg.setDefault("npc.ignore-uuids", new java.util.ArrayList<String>());
 	}
 }

@@ -62,6 +62,7 @@ import org.clockworx.hyperconomy.minecraft.HBlock;
 import org.clockworx.hyperconomy.minecraft.HLocation;
 import org.clockworx.hyperconomy.minecraft.HMob;
 import org.clockworx.hyperconomy.minecraft.HSign;
+import org.clockworx.hyperconomy.bukkit.npc.NpcPlayers;
 import org.clockworx.hyperconomy.shop.ChestShop;
 
 public class BukkitListener implements Listener {
@@ -99,6 +100,7 @@ public class BukkitListener implements Listener {
 	public void onSignChangeEvent(SignChangeEvent event) {
 		if (minimal) return;
 		if (event.isCancelled()) return;
+		if (NpcPlayers.isNpc(event.getPlayer())) return;
 		HyperPlayer hp = bc.getBukkitCommon().getPlayer(event.getPlayer());
 		HLocation sl = bc.getBukkitCommon().getLocation(event.getBlock().getLocation());
 		HSign sign = hc.getMC().getSign(sl);
@@ -116,6 +118,7 @@ public class BukkitListener implements Listener {
 	public void onPlayerItemHeldEvent(PlayerItemHeldEvent pihevent) {
 		if (minimal) return;
 		if (pihevent.isCancelled()) return;
+		if (NpcPlayers.isNpc(pihevent.getPlayer())) return;
 		HyperPlayer hp = bc.getBukkitCommon().getPlayer(pihevent.getPlayer());
 		HPlayerItemHeldEvent hpih = new HPlayerItemHeldEvent(hp, pihevent.getPreviousSlot(), pihevent.getNewSlot());
 		hc.getHyperEventHandler().fireEvent(hpih);
@@ -126,6 +129,7 @@ public class BukkitListener implements Listener {
 	public void onPlayerJoin(PlayerJoinEvent event) {
 		if (minimal) return;
 		if (hc.getHyperLock().loadLock()) return;
+		if (NpcPlayers.isNpc(event.getPlayer())) return;
 		HyperPlayer hp = hc.getHyperPlayerManager().getHyperPlayer(event.getPlayer().getUniqueId());
 		if (hp == null) hp = hc.getHyperPlayerManager().getHyperPlayer(event.getPlayer().getName());
 		hc.getHyperEventHandler().fireEvent(new HPlayerJoinEvent(hp));
@@ -136,6 +140,7 @@ public class BukkitListener implements Listener {
 	public void onPlayerTeleport(PlayerTeleportEvent event) {
 		if (minimal) return;
 		if (hc.getHyperLock().loadLock()) return;
+		if (NpcPlayers.isNpc(event.getPlayer())) return;
 		applyLocationEconomy(event.getPlayer());
 	}
 
@@ -143,6 +148,7 @@ public class BukkitListener implements Listener {
 	public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
 		if (minimal) return;
 		if (hc.getHyperLock().loadLock()) return;
+		if (NpcPlayers.isNpc(event.getPlayer())) return;
 		applyLocationEconomy(event.getPlayer());
 	}
 
@@ -155,7 +161,8 @@ public class BukkitListener implements Listener {
 	}
 
 	private void applyLocationEconomy(Player player) {
-		if (player == null || hc.getLocationEconomyManager() == null || hc.getHyperPlayerManager() == null) {
+		if (player == null || NpcPlayers.isNpc(player) || hc.getLocationEconomyManager() == null
+				|| hc.getHyperPlayerManager() == null) {
 			return;
 		}
 		HyperPlayer hp = hc.getHyperPlayerManager().getHyperPlayer(player.getUniqueId());
@@ -172,6 +179,7 @@ public class BukkitListener implements Listener {
 	public void onPlayerQuit(PlayerQuitEvent event) {
 		if (minimal) return;
 		if (hc.getHyperLock().loadLock()) return;
+		if (NpcPlayers.isNpc(event.getPlayer())) return;
 		HyperPlayer hp = hc.getHyperPlayerManager().getHyperPlayer(event.getPlayer().getUniqueId());
 		if (hp == null) hp = hc.getHyperPlayerManager().getHyperPlayer(event.getPlayer().getName());
 		hc.getHyperEventHandler().fireEvent(new HPlayerQuitEvent(hp));
@@ -182,6 +190,7 @@ public class BukkitListener implements Listener {
 	@EventHandler(priority = EventPriority.NORMAL)
 	public void onBlockBreak(BlockBreakEvent bbevent) {
 		if (bbevent.isCancelled()) {return;}
+		if (NpcPlayers.isNpc(bbevent.getPlayer())) return;
 		HyperPlayer hp = bc.getBukkitCommon().getPlayer(bbevent.getPlayer());
 		HBlockBreakEvent event = new HBlockBreakEvent(bc.getBukkitCommon().getBlock(bbevent.getBlock()), hp);
 		hc.getHyperEventHandler().fireEvent(event);
@@ -233,6 +242,7 @@ public class BukkitListener implements Listener {
 	public void onPlayerInteractEvent(PlayerInteractEvent event) {
 		if (event.isCancelled()) return;
 		if (!event.hasBlock()) return;
+		if (NpcPlayers.isNpc(event.getPlayer())) return;
 		HyperPlayer hp = null;
 		if (!minimal) hp = bc.getBukkitCommon().getPlayer(event.getPlayer());
 		HBlock block = bc.getBukkitCommon().getBlock(event.getClickedBlock());
@@ -258,6 +268,7 @@ public class BukkitListener implements Listener {
 		HumanEntity he = icevent.getWhoClicked();
 		if (!(he instanceof Player)) return;
 		Player p = (Player)he;
+		if (NpcPlayers.isNpc(p)) return;
 		InventoryHolder ih = icevent.getView().getTopInventory().getHolder();
 		if (!(ih instanceof Player)) return;
 		HyperPlayer clicker = hc.getHyperPlayerManager().getHyperPlayer(p.getName());
@@ -285,6 +296,7 @@ public class BukkitListener implements Listener {
 		HumanEntity he = idEvent.getWhoClicked();
 		if (!(he instanceof Player)) return;
 		Player p = (Player)he;
+		if (NpcPlayers.isNpc(p)) return;
 		InventoryHolder ih = idEvent.getView().getTopInventory().getHolder();
 		if (!(ih instanceof Player)) return;
 		HyperPlayer clicker = hc.getHyperPlayerManager().getHyperPlayer(p.getName());
@@ -304,6 +316,7 @@ public class BukkitListener implements Listener {
 		HumanEntity he = ioevent.getPlayer();
 		if (!(he instanceof Player)) return;
 		Player p = (Player)he;
+		if (NpcPlayers.isNpc(p)) return;
 		InventoryHolder ih = ioevent.getView().getTopInventory().getHolder();
 		if (!(ih instanceof Chest)) return;
 		Chest c = (Chest)ih;
@@ -357,6 +370,7 @@ public class BukkitListener implements Listener {
 		HumanEntity he = icevent.getPlayer();
 		if (!(he instanceof Player)) return;
 		Player p = (Player)he;
+		if (NpcPlayers.isNpc(p)) return;
 		InventoryHolder ih = icevent.getView().getTopInventory().getHolder();
 		if (!(ih instanceof Player)) return;
 		HyperPlayer closer = hc.getHyperPlayerManager().getHyperPlayer(p.getName());
@@ -411,6 +425,7 @@ public class BukkitListener implements Listener {
 	
 	@EventHandler
 	public void onPlayerPickupItemDisplayEvent(PlayerPickupItemEvent event) {
+		if (NpcPlayers.isNpc(event.getPlayer())) return;
 		Item item = event.getItem();
 		if (!event.isCancelled()) {
 			List<MetadataValue> meta = item.getMetadata("HyperConomy");
@@ -434,6 +449,7 @@ public class BukkitListener implements Listener {
 	public void onPlayerDropItemEvent(PlayerDropItemEvent devent) {
 		if (minimal) return;
 		if (devent.isCancelled()) return;
+		if (NpcPlayers.isNpc(devent.getPlayer())) return;
 		HPlayerDropItemEvent event = new HPlayerDropItemEvent(bc.getBukkitCommon().getItem(devent.getItemDrop()), bc.getBukkitCommon().getPlayer(devent.getPlayer()));
 		hc.getHyperEventHandler().fireEvent(event);
 		if (event.isCancelled()) devent.setCancelled(true);

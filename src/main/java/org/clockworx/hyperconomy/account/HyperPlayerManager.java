@@ -168,6 +168,8 @@ public class HyperPlayerManager implements HyperEventListener {
 	/**
 	 * @param player
 	 * @return The HyperPlayer with the specified name.  If the HyperPlayer doesn't exist it will be created.  This method should only return null if the given name is null.
+	 * Existing stored accounts are returned even when the name currently belongs to an NPC,
+	 * so leftover rows remain readable. New NPC accounts are not created.
 	 */
 	public HyperPlayer getHyperPlayer(String player) {
 		if (player == null || player.equals("")) {return null;}
@@ -226,6 +228,7 @@ public class HyperPlayerManager implements HyperEventListener {
 		}
 		String playerName = player.toLowerCase();
 		if (!hyperPlayers.containsKey(playerName)) {
+			if (isNpcIdentity(player, null)) return null;
 			//dm.getHyperBankManager().renameBanksWithThisName(playerName);
 			HyperPlayer newHp = new HyperPlayer(hc, player);
 			hyperPlayers.put(playerName, newHp);
@@ -236,6 +239,7 @@ public class HyperPlayerManager implements HyperEventListener {
 			if (hp != null) {
 				return hp;
 			} else {
+				if (isNpcIdentity(player, null)) return null;
 				HyperPlayer newHp = new HyperPlayer(hc, player);
 				hyperPlayers.put(playerName, newHp);
 				if (newHp.getUUIDString() != null) uuidIndex.put(newHp.getUUIDString(), playerName);
@@ -253,6 +257,23 @@ public class HyperPlayerManager implements HyperEventListener {
 			}
 		}
 		return purgeCount;
+	}
+
+	/**
+	 * NPCs must never receive HyperConomy player accounts or economies.
+	 *
+	 * @param name player or NPC name
+	 * @param uuid player or NPC UUID
+	 * @return {@code true} when this identity is an NPC
+	 */
+	private boolean isNpcIdentity(String name, UUID uuid) {
+		if (hc == null || hc.getMC() == null) {
+			return false;
+		}
+		if (name != null && hc.getMC().isNpc(name)) {
+			return true;
+		}
+		return uuid != null && hc.getMC().isNpc(uuid);
 	}
 	
 	

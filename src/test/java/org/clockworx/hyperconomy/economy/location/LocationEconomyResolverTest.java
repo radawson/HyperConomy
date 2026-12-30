@@ -216,6 +216,18 @@ public class LocationEconomyResolverTest {
 		assertEquals("world:{world}", LocationEconomySettings.DEFAULT_WORLD_NAME_PATTERN);
 		assertEquals("world:world_nether",
 				LocationEconomyResolver.applyWorldPattern(LocationEconomySettings.DEFAULT_WORLD_NAME_PATTERN, "world_nether"));
+		assertEquals("world:whirled",
+				LocationEconomyResolver.applyWorldPattern(LocationEconomySettings.DEFAULT_WORLD_NAME_PATTERN, "whirled"));
+	}
+
+	@Test
+	public void missingWorldNameDoesNotFallBackToLiteralWorld() {
+		assertEquals(null, LocationEconomyResolver.applyWorldPattern("world:{world}", null));
+		assertEquals(null, LocationEconomyResolver.applyWorldPattern("world:{world}", "  "));
+		LocationEconomyQuery query = new LocationEconomyQuery("sticky", null, List.of(), null, null);
+		LocationEconomyMatch match = LocationEconomyResolver.resolve(query, enabledSettings());
+		assertEquals("sticky", match.getEconomy());
+		assertEquals(LocationEconomySource.STICKY, match.getSource());
 	}
 
 	@Test

@@ -254,6 +254,7 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 		yh.registerFileConfiguration("config");
 		hConfig = yh.gFC("config");
 		new UpdateYML(this);
+		org.clockworx.hyperconomy.bukkit.npc.NpcPlayers.reload(this);
 		configureTablePrefix();
 		L = new LanguageFile(this);
 		hl = new HyperLock(this, true, false, false);

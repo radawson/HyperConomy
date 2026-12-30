@@ -40,6 +40,9 @@ public class HyperPlayer implements HyperAccount {
 		this.hc = hc;
 		if (player == null) return;
 		name = player;
+		if (hc.getMC() != null && hc.getMC().isNpc(player)) {
+			return;
+		}
 		name = hc.getMC().getName(this);
 		SQLWrite sw = hc.getSQLWrite();
 		balance = hc.getConf().getDouble("economy-plugin.starting-player-account-balance");
@@ -48,6 +51,9 @@ public class HyperPlayer implements HyperAccount {
 		if (hc.getMC().isOnline(this)) {
 			if (hc.getHyperPlayerManager().uuidSupport()) uuid = hc.getMC().getUUID(this).toString();
 			this.location = hc.getMC().getLocation(this);
+			if (this.location == null) {
+				this.location = new HLocation("", 0, 0, 0);
+			}
 			HashMap<String,String> values = new HashMap<String,String>();
 			values.put("NAME", name);
 			values.put("UUID", uuid);
@@ -57,7 +63,7 @@ public class HyperPlayer implements HyperAccount {
 			values.put("X", location.getX()+"");
 			values.put("Y", location.getY()+"");
 			values.put("Z", location.getZ()+"");
-			values.put("WORLD", location.getWorld());
+			values.put("WORLD", location.getWorld() == null ? "" : location.getWorld());
 			values.put("HASH", "");
 			values.put("SALT", "");
 			sw.performInsert(TableNames.table("players"), values);
@@ -309,16 +315,16 @@ public class HyperPlayer implements HyperAccount {
 		deposit(amount);
 	}
 	public double getX() {
-		return location.getX();
+		return location == null ? 0 : location.getX();
 	}
 	public double getY() {
-		return location.getY();
+		return location == null ? 0 : location.getY();
 	}
 	public double getZ() {
-		return location.getZ();
+		return location == null ? 0 : location.getZ();
 	}
 	public String getWorld() {
-		return location.getWorld();
+		return location == null ? null : location.getWorld();
 	}
 	public String getHash() {
 		return hash;
@@ -382,13 +388,14 @@ public class HyperPlayer implements HyperAccount {
 		hc.getHyperEventHandler().fireEvent(new HyperPlayerModificationEvent(this));
 	}
 	public void setLocation(HLocation loc) {
+		if (loc == null) return;
 		HashMap<String,String> conditions = new HashMap<String,String>();
 		HashMap<String,String> values = new HashMap<String,String>();
 		conditions.put("NAME", name);
 		values.put("X", loc.getX()+"");
 		values.put("Y", loc.getY()+"");
 		values.put("Z", loc.getZ()+"");
-		values.put("WORLD", loc.getWorld()+"");
+		values.put("WORLD", loc.getWorld() == null ? "" : loc.getWorld());
 		hc.getSQLWrite().performUpdate(TableNames.table("players"), values, conditions);
 		location = loc;
 		hc.getHyperEventHandler().fireEvent(new HyperPlayerModificationEvent(this));

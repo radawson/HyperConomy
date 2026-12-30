@@ -9,7 +9,11 @@ import java.util.Map;
  */
 public final class LocationEconomySettings {
 
-	/** Default world-economy name pattern. {@code {world}} is the Minecraft world name. */
+	/**
+	 * Default world-economy name pattern. {@code {world}} is Bukkit
+	 * {@code World#getName()} (the level/folder name), not the dimension key
+	 * such as {@code minecraft:overworld}.
+	 */
 	public static final String DEFAULT_WORLD_NAME_PATTERN = "world:{world}";
 
 	private final boolean enabled;

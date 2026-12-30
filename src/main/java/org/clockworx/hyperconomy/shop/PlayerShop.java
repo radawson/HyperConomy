@@ -578,6 +578,9 @@ public class PlayerShop implements Shop, Comparable<Shop> {
 	public void updatePlayerStatus() {
 		LanguageFile L = hc.getLanguageFile();
 		for (HyperPlayer p : hc.getHyperPlayerManager().getOnlinePlayers()) {
+			if (p == null) {
+				continue;
+			}
 			if (inShop.contains(p.getName())) {
 				if (!inShop(p)) {
 					inShop.remove(p.getName());

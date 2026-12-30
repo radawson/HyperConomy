@@ -52,12 +52,12 @@ import org.clockworx.hyperconomy.account.HyperPlayer;
 import org.clockworx.hyperconomy.api.HEconomyProvider;
 import org.clockworx.hyperconomy.api.MineCraftConnector;
 import org.clockworx.hyperconomy.api.ServerConnectionType;
-import org.clockworx.hyperconomy.bukkit.command.CommandDefinition;
+import org.clockworx.hyperconomy.bukkit.command.CatalogCommandDispatch;
 import org.clockworx.hyperconomy.bukkit.command.HyperConomyBasicCommand;
 import org.clockworx.hyperconomy.bukkit.command.PaperCommandRegistrar;
 import org.clockworx.hyperconomy.bukkit.command.PaperPermissionRegistrar;
 import org.clockworx.hyperconomy.bukkit.command.PluginYmlCatalog;
-import org.clockworx.hyperconomy.command.CommandData;
+import org.clockworx.hyperconomy.bukkit.npc.NpcPlayers;
 import org.clockworx.hyperconomy.command.HyperCommand;
 import org.clockworx.hyperconomy.display.FrameShopHandler;
 import org.clockworx.hyperconomy.inventory.HEnchantment;
@@ -108,7 +108,6 @@ public class BukkitConnector extends JavaPlugin implements MineCraftConnector, L
 	public void onLoad() {
 		if (hc == null) hc = new HyperConomy(this);
 		loadCommandCatalog();
-		PaperPermissionRegistrar.registerMissing(getServer().getPluginManager(), commandCatalog);
 		hc.load();
 	}
 	@Override
@@ -168,30 +167,8 @@ public class BukkitConnector extends JavaPlugin implements MineCraftConnector, L
 	 */
 	public void dispatchCatalogCommand(String label, CommandSender sender, String[] args) {
 		loadCommandCatalog();
-		String commandName = commandCatalog.resolvePrimary(label);
-		if (commandName == null) {
-			commandName = label == null ? "" : label.toLowerCase();
-		}
-		CommandDefinition definition = commandCatalog.getCommand(commandName);
-		if (definition != null && definition.getPermission() != null
-				&& !sender.hasPermission(definition.getPermission())) {
-			String message = definition.getPermissionMessage();
-			if (message == null || message.isEmpty()) {
-				message = "You do not have permission.";
-			}
-			sender.sendMessage(common.applyColor(message));
-			return;
-		}
-		if (commands.containsKey(commandName)) {
-			HyperCommand hCommand = commands.get(commandName);
-			boolean isPlayer = sender instanceof Player;
-			CommandData data = hCommand.onCommand(new CommandData(hc, sender, sender.getName(), isPlayer, commandName, args));
-			for (String response: data.getResponse()) {
-				sender.sendMessage(common.applyColor(response));
-			}
-		} else {
-			hc.getDebugMode().syncDebugConsoleMessage("Command not found: " + commandName);
-		}
+		CatalogCommandDispatch.dispatch(hc, commandCatalog, commands, sender, label, args,
+				text -> common.applyColor(text), getLogger());
 	}
 	
 	
@@ -405,8 +382,9 @@ public class BukkitConnector extends JavaPlugin implements MineCraftConnector, L
 	public HLocation getLocation(HyperPlayer hp) {
 		if (hp == null) return null;
 		Player p = Bukkit.getPlayer(hp.getName());
-		if (p == null) return null;
+		if (p == null || NpcPlayers.isNpc(p)) return null;
 		Location l = p.getLocation();
+		if (l == null || l.getWorld() == null) return null;
 		return new HLocation(l.getWorld().getName(), l.getX(), l.getY(), l.getZ());
 	}
 	
@@ -571,7 +549,13 @@ public class BukkitConnector extends JavaPlugin implements MineCraftConnector, L
 		ArrayList<HyperPlayer> onlinePlayers = new ArrayList<HyperPlayer>();
 		for (World world : Bukkit.getWorlds()) {
 			for (Player p:world.getPlayers()) {
-				onlinePlayers.add(hc.getHyperPlayerManager().getHyperPlayer(p.getName()));
+				if (!NpcPlayers.isRealPlayer(p)) {
+					continue;
+				}
+				HyperPlayer hp = hc.getHyperPlayerManager().getHyperPlayer(p.getName());
+				if (hp != null) {
+					onlinePlayers.add(hp);
+				}
 			}
 		}
 		return onlinePlayers;
@@ -582,6 +566,9 @@ public class BukkitConnector extends JavaPlugin implements MineCraftConnector, L
 		ArrayList<String> onlinePlayers = new ArrayList<String>();
 		for (World world : Bukkit.getWorlds()) {
 			for (Player p:world.getPlayers()) {
+				if (!NpcPlayers.isRealPlayer(p)) {
+					continue;
+				}
 				onlinePlayers.add(p.getName());
 			}
 		}
@@ -645,8 +632,18 @@ public class BukkitConnector extends JavaPlugin implements MineCraftConnector, L
 	@Override
 	public boolean isOnline(HyperPlayer hp) {
 		Player p = common.getPlayer(hp);
-		if (p == null) return false;
+		if (p == null || NpcPlayers.isNpc(p)) return false;
 		return true;
+	}
+
+	@Override
+	public boolean isNpc(String name) {
+		return NpcPlayers.isNpcName(name);
+	}
+
+	@Override
+	public boolean isNpc(UUID uuid) {
+		return NpcPlayers.isNpcUuid(uuid);
 	}
 
 

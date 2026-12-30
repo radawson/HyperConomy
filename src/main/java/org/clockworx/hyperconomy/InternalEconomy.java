@@ -31,6 +31,9 @@ public class InternalEconomy implements HEconomyProvider {
 
 	@Override
 	public void createAccount(String name) {
+		if (name == null || (hc.getMC() != null && hc.getMC().isNpc(name))) {
+			return;
+		}
 		hpm().addPlayer(name);
 	}
 

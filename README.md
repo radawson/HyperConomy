@@ -129,7 +129,7 @@ When reporting bugs, please include:
 * **Essentials**: Optional integration for economy features
 * **WorldGuard**: Region-based shop restrictions and optional city economies
 * **Villages**: Optional village economies through the VillagesAPI service
-* **Citizens**: NPC shopkeeper support via HyperMerchant
+* **Citizens**: NPC shopkeeper support via HyperMerchant. HyperConomy ignores Citizens NPCs (`NPC` metadata and `CitizensAPI`) so they never receive player accounts or economies.
 
 ### Add-on Plugins
 * **[HyperMerchant](http://dev.bukkit.org/bukkit-plugins/hypermerchant/)**: Graphical user interface for players to interact with HyperConomy shops. Also includes the ability to easily create Citizens NPC shopkeepers for your HyperConomy shops.

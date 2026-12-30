@@ -110,10 +110,11 @@ public class PaperCommandRegistrationTest {
 	public void paperPluginKeepsRequiredLoadOrder() throws IOException {
 		String paperPlugin = Files.readString(PAPER_PLUGIN_YML, StandardCharsets.UTF_8);
 		assertTrue(paperPlugin.contains("main: org.clockworx.hyperconomy.bukkit.BukkitConnector"));
-		for (String dependency : List.of("Essentials", "ServiceIO", "CoinOfTheRealm", "WorldGuard", "WorldEdit", "Villages")) {
+		for (String dependency : List.of("Essentials", "ServiceIO", "CoinOfTheRealm", "WorldGuard", "WorldEdit", "Villages", "Citizens")) {
 			assertTrue(paperPlugin.contains(dependency + ":"), dependency);
 		}
-		assertEquals(6, countLoadBefore(paperPlugin));
+		assertEquals(7, countLoadBefore(paperPlugin));
+		assertTrue(paperPlugin.contains("join-classpath: true"));
 		assertTrue(Files.exists(PLUGIN_YML), "plugin.yml must remain in the jar as the command catalog");
 	}
 

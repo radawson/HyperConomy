@@ -53,6 +53,16 @@ public interface MineCraftConnector {
 	public HLocation getTargetLocation(HyperPlayer hp);
 	public HLocation getLocationBeforeTargetLocation(HyperPlayer hp);
 	public boolean isOnline(HyperPlayer hp);
+	/**
+	 * @param name player or NPC name
+	 * @return {@code true} when HyperConomy must not treat this name as a player
+	 */
+	public boolean isNpc(String name);
+	/**
+	 * @param uuid player or NPC UUID
+	 * @return {@code true} when HyperConomy must not treat this UUID as a player
+	 */
+	public boolean isNpc(UUID uuid);
 	public UUID getUUID(HyperPlayer hp);
 	public void teleport(HyperPlayer hp, HLocation sl);
 	public void sendMessage(HyperPlayer hp, String message);
