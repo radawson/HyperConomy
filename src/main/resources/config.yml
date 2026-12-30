@@ -52,7 +52,10 @@ economy:
     villages: true
     auto-create: true
     template: default
-    # Default world:{world} so the overworld economy is world:world, not world.
+    # Default world:{world} so a world named whirled becomes world:whirled.
+    # {world} is Bukkit World#getName() (the level/folder name), not the
+    # dimension key minecraft:overworld. A missing world name is logged and
+    # is never replaced with the literal world.
     # A bare {world} would collide with a city or other economy named world.
     # world-economies still overrides this pattern.
     world-name-pattern: "world:{world}"
@@ -170,3 +173,9 @@ web-page:
 chest-shop:
   limit-chest-shops: true
   max-per-player: 5
+# Citizens NPCs are detected by entity metadata "NPC" and, when Citizens is
+# loaded, CitizensAPI.getNPCRegistry().isNPC. These lists are an extra fallback
+# for other NPC plugins that do not set that metadata. Defaults are empty.
+npc:
+  ignore-names: []
+  ignore-uuids: []

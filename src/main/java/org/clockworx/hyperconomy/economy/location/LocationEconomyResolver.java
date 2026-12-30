@@ -51,7 +51,8 @@ public final class LocationEconomyResolver {
 
 		String worldName = trimToNull(query.getWorldName());
 		if (worldName == null) {
-			worldName = "world";
+			String sticky = blankToDefault(query.getStickyEconomy());
+			return new LocationEconomyMatch(sticky, LocationEconomySource.STICKY, sticky);
 		}
 
 		if (settings.isWorldGuard()) {
@@ -113,14 +114,19 @@ public final class LocationEconomyResolver {
 	/**
 	 * Builds the per-world economy name from the configured pattern.
 	 *
+	 * {@code {world}} is Bukkit {@code World#getName()}, not the dimension key.
+	 * A missing world name is not replaced with the literal {@code world}.
+	 *
 	 * @param pattern pattern containing {@code {world}}
-	 * @param worldName Minecraft world name
-	 * @return economy name
+	 * @param worldName Minecraft world name from {@code World#getName()}
+	 * @return economy name, or {@code null} when the world name is missing
 	 */
 	public static String applyWorldPattern(String pattern, String worldName) {
-		String world = worldName == null || worldName.isBlank() ? "world" : worldName;
+		if (worldName == null || worldName.isBlank()) {
+			return null;
+		}
 		String used = pattern == null || pattern.isBlank() ? LocationEconomySettings.DEFAULT_WORLD_NAME_PATTERN : pattern;
-		return used.replace("{world}", world);
+		return used.replace("{world}", worldName.trim());
 	}
 
 	private static boolean isGlobal(String id) {

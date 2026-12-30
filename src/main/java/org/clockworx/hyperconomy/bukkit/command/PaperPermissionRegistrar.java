@@ -43,7 +43,13 @@ public final class PaperPermissionRegistrar {
 				}
 			}
 			if (changed) {
-				permission.recalculatePermissibles();
+				try {
+					if (org.bukkit.Bukkit.getServer() != null) {
+						permission.recalculatePermissibles();
+					}
+				} catch (Throwable ignored) {
+					// Tests and early startup may not have a Bukkit server yet.
+				}
 			}
 		}
 	}

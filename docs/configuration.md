@@ -14,7 +14,8 @@ This guide covers all configuration options available in HyperConomy's `config.y
 8. [Multi-Server Configuration](#multi-server-configuration)
 9. [Remote GUI Settings](#remote-gui-settings)
 10. [Web Page Settings](#web-page-settings)
-11. [Other Settings](#other-settings)
+11. [NPC Settings](#npc-settings)
+12. [Other Settings](#other-settings)
 
 ## Feature Toggles
 
@@ -178,7 +179,7 @@ economy:
 - **worldguard / villages**: Toggle each optional provider.
 - **auto-create**: Create a missing economy from `template` the first time it is needed.
 - **template**: Source economy for auto-created economies. Default `default`.
-- **world-name-pattern**: `{world}` is replaced with the Minecraft world name. Default `world:{world}` so the overworld economy is `world:world` rather than `world`. A bare `{world}` would collide with a city, shop, or other economy already named `world`. The pattern stays configurable, and `world-economies` still overrides it.
+- **world-name-pattern**: `{world}` is replaced with Bukkit `World#getName()`, the legacy Bukkit / level-folder name such as `whirled`. It is not the dimension key `minecraft:overworld`. Default `world:{world}` so a main world named `whirled` becomes `world:whirled` rather than `world`. If the world name cannot be determined, HyperConomy logs a warning and does not invent the literal `world`. A bare `{world}` would collide with a city, shop, or other economy already named `world`. The pattern stays configurable, and `world-economies` still overrides it.
 - **unmapped-regions**: `true` lets an unmapped WorldGuard region switch economy using the region id. `false` counts only regions listed in `region-economies`.
 - **worlds.&lt;world&gt;.unmapped-regions**: Per-world override of `unmapped-regions`.
 - **unnamed-villages**: `false` ignores villages that have no name. `true` uses the village UUID as the economy key.
@@ -593,6 +594,30 @@ updater:
     beta-builds: true             # Notify for beta builds
     recommended-builds: true      # Notify for recommended builds
 ```
+
+## NPC Settings
+
+Citizens NPCs are `Player` entities, but they are not real players. HyperConomy skips any entity with metadata `NPC`. When Citizens is loaded, it also calls `CitizensAPI.getNPCRegistry().isNPC(entity)` through a soft hook. NPCs never receive HyperConomy player accounts or location economies.
+
+Other NPC plugins that do not set `NPC` metadata can be listed here. Both lists default to empty.
+
+```yaml
+npc:
+  ignore-names: []
+  ignore-uuids: []
+```
+
+- **ignore-names**: Extra NPC names to ignore, case-insensitive.
+- **ignore-uuids**: Extra NPC UUIDs to ignore.
+
+If NPC player accounts were already created in `hyperconomy_players` (or the prefixed table from `sql.table-prefix`), identify them without deleting data:
+
+1. Compare `NAME` and `UUID` against Citizens `saves.yml` NPC names and UUIDs.
+2. Compare against names and UUIDs listed in `npc.ignore-names` and `npc.ignore-uuids`.
+3. Look for rows whose names match spawned NPC entities that have metadata `NPC`.
+4. Review leftover rows with a default world of `world` and a zero balance that do not match a real player who has joined.
+
+Do not delete those rows automatically. Confirm each match against Citizens or the other NPC plugin before any manual cleanup.
 
 ## Configuration Best Practices
 

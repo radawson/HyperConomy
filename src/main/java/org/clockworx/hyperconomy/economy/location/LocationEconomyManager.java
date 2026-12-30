@@ -10,6 +10,7 @@ import org.bukkit.plugin.Plugin;
 import org.clockworx.hyperconomy.HyperConomy;
 import org.clockworx.hyperconomy.account.HyperPlayer;
 import org.clockworx.hyperconomy.minecraft.HLocation;
+import org.clockworx.hyperconomy.bukkit.npc.NpcPlayers;
 import org.clockworx.hyperconomy.shop.GlobalShop;
 import org.clockworx.hyperconomy.shop.Shop;
 
@@ -46,6 +47,7 @@ public class LocationEconomyManager {
 	 * Reloads config and re-detects WorldGuard and Villages.
 	 */
 	public void reload() {
+		NpcPlayers.reload(hc);
 		settings = LocationEconomyConfig.load(hc);
 		regionLookup = null;
 		villageLookup = null;
@@ -102,6 +104,10 @@ public class LocationEconomyManager {
 		if (hp == null || match == null) {
 			return match;
 		}
+		if (hc.getMC() != null && (hc.getMC().isNpc(hp.getName())
+				|| (hp.getUUID() != null && hc.getMC().isNpc(hp.getUUID())))) {
+			return match;
+		}
 		lastMatches.put(hp.getName().toLowerCase(), match);
 		if (isEnabled() && match.getEconomy() != null
 				&& (hp.getEconomy() == null || !hp.getEconomy().equalsIgnoreCase(match.getEconomy()))) {
@@ -122,8 +128,18 @@ public class LocationEconomyManager {
 		if (hp == null) {
 			return new LocationEconomyMatch("default", LocationEconomySource.STICKY, null);
 		}
+		if (hc.getMC() != null && (hc.getMC().isNpc(hp.getName())
+				|| (hp.getUUID() != null && hc.getMC().isNpc(hp.getUUID())))) {
+			return new LocationEconomyMatch(hp.getEconomy() == null ? "default" : hp.getEconomy(),
+					LocationEconomySource.STICKY, null);
+		}
 		HLocation location = hp.getLocation();
-		String worldName = location == null ? hp.getWorld() : location.getWorld();
+		String liveWorld = location == null ? null : location.getWorld();
+		String worldName = LocationWorldNames.resolve(liveWorld, hp.getWorld());
+		if (worldName == null) {
+			hc.getMC().logInfo("[HyperConomy] Could not determine the world for player '" + hp.getName()
+					+ "'. Location economy was not switched.");
+		}
 		int x = location == null ? 0 : location.getBlockX();
 		int y = location == null ? 0 : location.getBlockY();
 		int z = location == null ? 0 : location.getBlockZ();
@@ -167,7 +183,7 @@ public class LocationEconomyManager {
 			return;
 		}
 		for (HyperPlayer hp : hc.getMC().getOnlinePlayers()) {
-			if (hp != null) {
+			if (hp != null && (hc.getMC() == null || !hc.getMC().isNpc(hp.getName()))) {
 				apply(hp);
 			}
 		}
@@ -201,6 +217,10 @@ public class LocationEconomyManager {
 		}
 		String mapped = settings.getWorldEconomies().get(worldName);
 		String economy = mapped != null ? mapped : LocationEconomyResolver.applyWorldPattern(settings.getWorldNamePattern(), worldName);
+		if (economy == null || economy.isBlank()) {
+			hc.getMC().logInfo("[HyperConomy] Could not build a world economy name for world '" + worldName + "'.");
+			return;
+		}
 		ensureEconomy(economy, null);
 	}
 

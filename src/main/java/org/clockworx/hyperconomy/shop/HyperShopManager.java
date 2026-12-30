@@ -141,11 +141,24 @@ public class HyperShopManager implements HyperEventListener {
     public void startShopCheck() {
 		shopCheckTaskId = hc.getMC().runRepeatingTask(new Runnable() {
 		    public void run() {
-				for (Shop shop:shops.values()) {
-					shop.updatePlayerStatus();
-				}
-				if (hc.getLocationEconomyManager() != null) {
-					hc.getLocationEconomyManager().updateOnlinePlayers();
+				try {
+					for (Shop shop:shops.values()) {
+						shop.updatePlayerStatus();
+					}
+					if (hc.getLocationEconomyManager() != null) {
+						hc.getLocationEconomyManager().updateOnlinePlayers();
+					}
+				} catch (Throwable error) {
+					if (hc.getMC() != null) {
+						hc.getMC().logSevere("[HyperConomy] Shop check failed: " + error.getMessage());
+					}
+					if (hc.gSDL() != null && hc.gSDL().getErrorWriter() != null) {
+						if (error instanceof Exception exception) {
+							hc.gSDL().getErrorWriter().writeError(exception);
+						} else {
+							hc.gSDL().getErrorWriter().writeError(String.valueOf(error));
+						}
+					}
 				}
 		    }
 		}, shopinterval, shopinterval);

@@ -10,6 +10,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import org.clockworx.hyperconomy.bukkit.BukkitConnector;
+import org.clockworx.hyperconomy.bukkit.npc.NpcPlayers;
 
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -37,12 +38,12 @@ public final class HyperConomyBasicCommand implements BasicCommand {
 
 	@Override
 	public void execute(CommandSourceStack commandSourceStack, String[] args) {
-		plugin.dispatchCatalogCommand(definition.getName(), commandSourceStack.getSender(), args);
+		plugin.dispatchCatalogCommand(definition.getName(), CommandSenders.resolve(commandSourceStack), args);
 	}
 
 	@Override
 	public Collection<String> suggest(CommandSourceStack commandSourceStack, String[] args) {
-		CommandSender sender = commandSourceStack.getSender();
+		CommandSender sender = CommandSenders.resolve(commandSourceStack);
 		if (!canUse(sender)) {
 			return Collections.emptyList();
 		}
@@ -77,6 +78,9 @@ public final class HyperConomyBasicCommand implements BasicCommand {
 		Player viewer = sender instanceof Player ? (Player) sender : null;
 		List<String> matched = new ArrayList<String>();
 		for (Player player : Bukkit.getOnlinePlayers()) {
+			if (!NpcPlayers.isRealPlayer(player)) {
+				continue;
+			}
 			if (viewer != null && !viewer.canSee(player)) {
 				continue;
 			}

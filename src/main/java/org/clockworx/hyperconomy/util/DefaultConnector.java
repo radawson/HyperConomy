@@ -158,6 +158,14 @@ public class DefaultConnector implements MineCraftConnector {
 	public boolean isOnline(HyperPlayer hp) {
 		return false;
 	}
+	@Override
+	public boolean isNpc(String name) {
+		return false;
+	}
+	@Override
+	public boolean isNpc(UUID uuid) {
+		return false;
+	}
 
 	@Override
 	public UUID getUUID(HyperPlayer hp) {

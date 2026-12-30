@@ -243,7 +243,7 @@ public class BukkitCommon {
 	
 	
 	protected HyperPlayer getPlayer(Player p) {
-		if (p == null) return null;
+		if (p == null || org.clockworx.hyperconomy.bukkit.npc.NpcPlayers.isNpc(p)) return null;
 		return hc.getHyperPlayerManager().getHyperPlayer(p.getName());
 	}
 

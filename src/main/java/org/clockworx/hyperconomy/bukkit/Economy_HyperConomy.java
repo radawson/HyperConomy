@@ -71,6 +71,9 @@ public class Economy_HyperConomy implements Economy {
 	
 	@Override
 	public boolean createPlayerAccount(String playerName) {
+		if (playerName == null || (hc.getMC() != null && hc.getMC().isNpc(playerName))) {
+			return false;
+		}
 		hc.getEconomyAPI().createAccount(playerName);
 		return true;
 	}
@@ -80,6 +83,16 @@ public class Economy_HyperConomy implements Economy {
     }
 	@Override
 	public boolean createPlayerAccount(OfflinePlayer player) {
+		if (player == null) {
+			return false;
+		}
+		if (player.isOnline() && player.getPlayer() != null
+				&& org.clockworx.hyperconomy.bukkit.npc.NpcPlayers.isNpc(player.getPlayer())) {
+			return false;
+		}
+		if (hc.getMC() != null && hc.getMC().isNpc(player.getUniqueId())) {
+			return false;
+		}
 		return createPlayerAccount(player.getName());
 	}
 	@Override

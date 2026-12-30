@@ -171,6 +171,7 @@ public class HyperPlayerManager implements HyperEventListener {
 	 */
 	public HyperPlayer getHyperPlayer(String player) {
 		if (player == null || player.equals("")) {return null;}
+		if (isNpcIdentity(player, null)) {return null;}
 		String playerName = player.toLowerCase();
 		if (hyperPlayers.containsKey(playerName) && hyperPlayers.get(playerName) != null) {
 			return hyperPlayers.get(playerName);
@@ -180,6 +181,7 @@ public class HyperPlayerManager implements HyperEventListener {
 	}
 	public HyperPlayer getHyperPlayer(UUID uuid) {
 		if (uuid == null) {return null;}
+		if (isNpcIdentity(null, uuid)) {return null;}
 		if (uuidIndex.containsKey(uuid.toString())) {
 			String pName = uuidIndex.get(uuid.toString());
 			return hyperPlayers.get(pName.toLowerCase());
@@ -216,6 +218,7 @@ public class HyperPlayerManager implements HyperEventListener {
 
 	public HyperPlayer addPlayer(String player) {
 		if (player == null || player.equalsIgnoreCase("")) return null;
+		if (isNpcIdentity(player, null)) return null;
 		if (!playersLoaded) {
 			String trace = "";
 			for (StackTraceElement e:Thread.currentThread().getStackTrace()) {
@@ -253,6 +256,23 @@ public class HyperPlayerManager implements HyperEventListener {
 			}
 		}
 		return purgeCount;
+	}
+
+	/**
+	 * NPCs must never receive HyperConomy player accounts or economies.
+	 *
+	 * @param name player or NPC name
+	 * @param uuid player or NPC UUID
+	 * @return {@code true} when this identity is an NPC
+	 */
+	private boolean isNpcIdentity(String name, UUID uuid) {
+		if (hc == null || hc.getMC() == null) {
+			return false;
+		}
+		if (name != null && hc.getMC().isNpc(name)) {
+			return true;
+		}
+		return uuid != null && hc.getMC().isNpc(uuid);
 	}
 	
 	

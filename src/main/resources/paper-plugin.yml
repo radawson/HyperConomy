@@ -28,6 +28,10 @@ dependencies:
     Villages:
       load: BEFORE
       required: false
+    Citizens:
+      load: BEFORE
+      required: false
+      join-classpath: true
 
 # Paper plugins ignore plugin.yml permissions. These nodes, defaults, and
 # children match plugin.yml so grants such as hyperconomy.use (default true)
