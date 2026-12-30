@@ -77,8 +77,8 @@ public class DatabaseUpdater {
 	public boolean updateTables(QueryResult qr) {
 		sw = hc.getSQLManager().getSQLWrite();
 		sr = hc.getSQLManager().getSQLRead();
-		boolean writeState = sw.writeSync();
 		sw.writeSync(true);
+		try {
 		if (qr.next()) {
 			currentDbVersion = Double.parseDouble(qr.getString("VALUE"));
 			loadTables();
@@ -246,7 +246,6 @@ public class DatabaseUpdater {
 			createTables();
 		}
 		sw.writeSyncQueue();
-		sw.writeSync(writeState);
 		if (requiredDbVersion != currentDbVersion) {
 			hc.getMC().logSevere("[HyperConomy]Your database (version "+currentDbVersion+") is not compatible with this version of HyperConomy.");
 			hc.getMC().logSevere("[HyperConomy]Please read the upgrading page in the HyperConomy wiki for more information.");
@@ -254,6 +253,9 @@ public class DatabaseUpdater {
 			return false;
 		}
 		return true;
+		} finally {
+			sw.writeSync(false);
+		}
 	}
 	
 	private void setDBVersion(double version) {
@@ -264,8 +266,8 @@ public class DatabaseUpdater {
 	public void createTables() {
 		hc.getDebugMode().ayncDebugConsoleMessage("Creating database tables.");
 		SQLWrite sw = hc.getSQLManager().getSQLWrite();
-		boolean writeState = sw.writeSync();
 		sw.writeSync(true);
+		try {
 
 		Table t = hc.getSQLManager().addTable(TableNames.table("settings"));
 		Field f = t.addField("SETTING", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();f.setPrimaryKey();
@@ -481,7 +483,9 @@ public class DatabaseUpdater {
 		sw.addToQueue("INSERT INTO " + TableNames.table("settings") + " (SETTING, VALUE, TIME) VALUES ('version', '"+requiredDbVersion+"', NOW() )");
 		currentDbVersion = requiredDbVersion;
 		sw.writeSyncQueue();
-		sw.writeSync(writeState);
+		} finally {
+			sw.writeSync(false);
+		}
 	}
 
 	/**

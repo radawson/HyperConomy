@@ -24,7 +24,7 @@ HyperConomy is built with Gradle and Paperweight. The Maven `pom.xml` is the leg
 
 ```bash
 git clone https://github.com/radawson/HyperConomy.git
-git clone https://github.com/radawson/SimpleDataLib.git
+git clone --branch dev https://github.com/radawson/SimpleDataLib.git
 cd HyperConomy
 ./gradlew shadowJar
 ```
