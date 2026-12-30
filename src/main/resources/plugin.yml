@@ -106,7 +106,7 @@ commands:
       permission-message: You do not have permission.
       aliases: [ls]
    intervals:
-      description: Displays secondary thread repeat intervals. Use /intervals flush to write queued SQL immediately.
+      description: Displays secondary thread repeat intervals. Use /intervals flush to write queued SQL in the background.
       permission: hyperconomy.admin
       permission-message: You do not have permission.
       aliases: [ints]

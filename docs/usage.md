@@ -431,7 +431,7 @@ Display secondary thread repeat intervals and queued SQL write counts (admin onl
 
 **Usage:**
 - `/intervals`
-- `/intervals flush` - Write every queued SQL statement immediately without restarting
+- `/intervals flush` - Write every queued SQL statement in the background without restarting
 
 **Permission:** `hyperconomy.admin`
 

@@ -27,8 +27,12 @@ public class Intervals extends BaseCommand implements HyperCommand {
 			} else if (args[0].equalsIgnoreCase("flush")) {
 				SQLWrite sw = hc.getSQLWrite();
 				int pending = sw.getPendingWriteCount();
-				hc.flushPendingWrites();
-				data.addResponse("&aFlushed " + pending + " queued SQL statement(s). &9Remaining: &a" + sw.getPendingWriteCount());
+				data.addResponse("&aFlushing " + pending + " queued SQL statement(s) in the background.");
+				new Thread(new Runnable() {
+					public void run() {
+						hc.flushPendingWrites();
+					}
+				}, "HyperConomy-SQLFlush").start();
 			} else {
 				data.addResponse("&cInvalid Parameters.  Use /intervals or /intervals flush");
 			}

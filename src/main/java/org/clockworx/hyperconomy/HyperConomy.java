@@ -310,14 +310,17 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 	}
 
 	/**
-	 * Warns when SimpleDataLib still has queued writes after two check cycles.
-	 * A stuck queue means in-memory economy changes are not reaching MySQL.
+	 * Warns when the pending SQL count stays unchanged for two minutes.
+	 * A busy queue that grows or shrinks is still draining, so it is not
+	 * treated as a stall. A stuck queue means in-memory economy changes
+	 * are not reaching MySQL.
 	 */
 	private void scheduleWriteQueueWatchdog() {
 		try {
 			mc.runRepeatingTask(new Runnable() {
 				private int lastPending = 0;
 				private int stalledCycles = 0;
+				private boolean warned = false;
 				public void run() {
 					if (!loaded.get() || sdl == null || sdl.getSQLManager() == null) {
 						return;
@@ -327,9 +330,10 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 						return;
 					}
 					int pending = sw.getPendingWriteCount();
-					if (pending > 0 && pending >= lastPending) {
+					if (pending > 0 && pending == lastPending) {
 						stalledCycles++;
-						if (stalledCycles >= 2) {
+						if (stalledCycles >= 4 && !warned) {
+							warned = true;
 							mc.logSevere("[HyperConomy] Queued SQL writes are not draining. "
 									+ pending + " statement(s) pending (async=" + sw.getBufferSize()
 									+ ", sync=" + sw.getSyncQueueSize() + ", writeSync=" + sw.writeSync()
@@ -337,6 +341,7 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 						}
 					} else {
 						stalledCycles = 0;
+						warned = false;
 					}
 					lastPending = pending;
 				}
