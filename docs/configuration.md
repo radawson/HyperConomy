@@ -81,48 +81,65 @@ economy-plugin:
 
 ## Currency Configuration
 
-Configure the currency system for item-based economies.
+HyperConomy defaults to balance currency. Set `currency.provider: item` to use any configured item as money.
 
 ```yaml
 currency:
-  type: ITEM                     # Currency type: ITEM or BALANCE
-  item:
-    material: GOLD_NUGGET       # Material for item currency
-    display-name: "Gold Nugget"  # Display name for currency item
-    custom-model-data: null      # Custom model data (optional)
-  balance-mode: false            # Use balance mode instead of items
+  provider: balance                 # balance | item
+  item: "minecraft:gold_nugget"     # namespaced item id
+  item-match: auto                  # auto | material | item_model | pdc | custom_data | custom_model_data
+  item-model: null                  # item_model component for custom items
+  item-pdc-key: null                # PersistentDataContainer / custom-data key
+  item-material: GOLD_NUGGET        # fallback material used when creating custom items
+  item-display-name: null
+  item-custom-model-data: null
+  item-value: 1                     # value of one item
+  item-hook: auto                   # auto | none | cotr
+economy:
+  per-city-banks: false
+  purchase-source: inventory-then-bank
+  sale-destination: inventory
 ```
 
 **Settings Explained:**
 
-- **type**: `ITEM` for physical item currency, `BALANCE` for balance-based (requires external economy)
-- **item.material**: Minecraft material name for currency item
-- **item.display-name**: Custom display name for currency item
-- **item.custom-model-data**: Custom model data value (for resource pack customization)
-- **balance-mode**: When `true`, uses balance-based currency even with item type
+- **provider**: `balance` keeps Vault/ServiceIO or the internal account. `item` counts, withdraws, and pays the configured item.
+- **item**: Namespaced id. Vanilla items such as `minecraft:gold_nugget` match on material. Custom ids such as `cotr:coin` match on `item_model`, a PDC/custom-data key, or both.
+- **item-match**: `auto` uses material for `minecraft:` ids and item model plus PDC for custom ids. Force a single matcher when a pack uses only one mark.
+- **item-model / item-pdc-key / item-custom-data-key**: Override the marks used to recognise a custom item. When omitted, a custom `currency.item` is used as both the item model and the PDC key.
+- **item-material**: Vanilla material placed in the inventory when HyperConomy has to create a custom item itself.
+- **item-hook**: `auto` asks Coin of the Realm to create `cotr:coin` when that plugin is loaded. `none` always builds the configured template. Coin of the Realm is optional.
+- **economy.per-city-banks**: When `true`, each player has a separate bank in each economy. Inventory coins remain spendable in every city. A bank balance in one city cannot be spent in another.
+- **economy.purchase-source**: `inventory-then-bank` (default) or `bank-then-inventory`.
+- **economy.sale-destination**: `inventory` (default) or `bank`.
+
+Legacy `currency.type` and `currency.item.material` are still read when `currency.provider` is unset. An unset provider stays on balance, including servers whose old config still says `currency.type: ITEM`.
 
 **Example Configurations:**
 
-Gold Nugget Currency:
+Gold nugget currency:
 ```yaml
 currency:
-  type: ITEM
-  item:
-    material: GOLD_NUGGET
-    display-name: "Gold Nugget"
-    custom-model-data: null
-  balance-mode: false
+  provider: item
+  item: "minecraft:gold_nugget"
+  item-match: material
+  item-hook: none
 ```
 
-Diamond Currency:
+Coin of the Realm (`cotr:coin`):
 ```yaml
 currency:
-  type: ITEM
-  item:
-    material: DIAMOND
-    display-name: "Diamond"
-    custom-model-data: null
-  balance-mode: false
+  provider: item
+  item: "cotr:coin"
+  item-match: auto
+  item-model: "cotr:coin"
+  item-pdc-key: "cotr:coin"
+  item-material: GOLD_NUGGET
+  item-hook: auto
+economy:
+  per-city-banks: true
+  purchase-source: inventory-then-bank
+  sale-destination: inventory
 ```
 
 ## Database Settings

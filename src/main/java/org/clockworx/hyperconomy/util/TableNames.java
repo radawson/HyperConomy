@@ -61,7 +61,8 @@ public final class TableNames {
 		"economies",
 		"time_effects",
 		"chest_shops",
-		"chest_shop_items"
+		"chest_shop_items",
+		"city_banks"
 	};
 
 	/**

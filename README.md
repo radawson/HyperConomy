@@ -46,7 +46,8 @@ GitHub Actions runs this build on pushes to `master` and on pull requests, and u
 * **Dynamic Pricing**: Hyperbolic curve-based pricing system that responds to supply and demand
 * **Item Price Linking**: Recipe items automatically price based on component items
 * **Multiple Economies**: Create unlimited separate economies for competing towns, kingdoms, factions, or groups
-* **Flexible Currency System**: Item-based currency or traditional balance-based economy
+* **Flexible Currency System**: Configurable item currency (`minecraft:gold_nugget`, `cotr:coin`, or any other item) or traditional balance-based economy
+* **Per-City Banks**: Optional per-player banks for each economy, with inventory money spendable in every city
 
 ### Trading & Commerce
 * **Player Trading**: Player-to-player, player-to-shop, and shop-to-player trading
@@ -98,7 +99,7 @@ HyperConomy has been modernized with the following improvements:
 * **Java 25**: Updated to require Java 25 for better performance and modern language features
 * **Modern Database Stack**: Integrated Hibernate ORM with Flyway migrations for better database management
 * **Connection Pooling**: Uses HikariCP for efficient database connection management
-* **Currency System**: New flexible currency system supporting both item-based and balance-based economies
+* **Currency System**: Configurable item currency driven by `currency.provider` and `currency.item`, plus optional per-city banks
 * **Shopkeepers Integration**: Enhanced integration with Shopkeepers plugin
 * **Improved Architecture**: Better code organization and maintainability
 

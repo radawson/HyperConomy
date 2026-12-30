@@ -20,6 +20,10 @@ public class Hcbalance extends BaseCommand implements HyperCommand {
 				balance = hp.getBalance();
 				data.addResponse(L.get("SHOP_LINE_BREAK"));
 				data.addResponse(L.f(L.get("PLAYER_BALANCE_MESSAGE"), "", L.formatMoney(balance)));
+				if (hc.getCurrencyManager() != null && hc.getCurrencyManager().isPerCityBanks()) {
+					String economy = hc.getCurrencyManager().resolveEconomy(hp);
+					data.addResponse("City bank (" + economy + "): " + L.formatMoney(hc.getCurrencyManager().cityBankBalance(hp)));
+				}
 				data.addResponse(L.get("SHOP_LINE_BREAK"));
     		} else if (args.length == 1 && hp.hasPermission("hyperconomy.balanceall")) {
     			if (!dm.accountExists(args[0])) {

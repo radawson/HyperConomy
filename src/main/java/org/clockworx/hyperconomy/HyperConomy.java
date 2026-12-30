@@ -249,9 +249,9 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 		hl = new HyperLock(this, true, false, false);
 		dMode = new DebugMode(this);
 		dMode.syncDebugConsoleMessage("HyperConomy loaded with Debug Mode enabled.  Configuration files created and loaded.");
+		currencyManager = new CurrencyManager(this);
 		dm = new DataManager(this);
 		dm.initialize();
-		currencyManager = new CurrencyManager(this);
 		shopkeepersIntegration = new ShopkeepersIntegration(this);
 		mc.checkExternalEconomyRegistration();
 		api = new HyperAPI(this);

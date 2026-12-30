@@ -319,15 +319,21 @@ public class ChestShopHandler implements HyperEventListener {
 					
 					
 								
-					double bal = owner.getBalance();
 					double cost = tradeObject.getSellPrice(tradeItem.getAmount());
-					if (bal < cost) {
+					if (tradeObject.getEconomy() != null) {
+						org.clockworx.hyperconomy.currency.PaymentContext.setEconomy(tradeObject.getEconomy());
+					}
+					try {
+					if (!hc.getCurrencyManager().hasAccountPurchaseFunds(owner, cost)) {
 						clicker.sendMessage(L.f(L.get("PLAYER_DOESNT_HAVE_ENOUGH_MONEY"), owner.getName()));
 						cs.setViewerMenuTitle(clicker, "Shop has insufficient funds.");
 						clicker.setItemOnCursor(null);
 						playerInventory.add(tradeItem.getAmount(), tradeItem);
 						cs.refreshMenu();
 						return;
+					}
+					} finally {
+						org.clockworx.hyperconomy.currency.PaymentContext.clear();
 					}
 						
 					PlayerTransaction pt = new PlayerTransaction(TransactionType.SELL_CUSTOM);
@@ -391,14 +397,20 @@ public class ChestShopHandler implements HyperEventListener {
 					
 					
 								
-					double bal = owner.getBalance();
 					double cost = tradeObject.getSellPrice(tradeItem.getAmount());
-					if (bal < cost) {
+					if (tradeObject.getEconomy() != null) {
+						org.clockworx.hyperconomy.currency.PaymentContext.setEconomy(tradeObject.getEconomy());
+					}
+					try {
+					if (!hc.getCurrencyManager().hasAccountPurchaseFunds(owner, cost)) {
 						clicker.sendMessage(L.f(L.get("PLAYER_DOESNT_HAVE_ENOUGH_MONEY"), owner.getName()));
 						cs.setViewerMenuTitle(clicker, "Shop has insufficient funds.");
 						cs.refreshMenu();
 						event.cancel();
 						return;
+					}
+					} finally {
+						org.clockworx.hyperconomy.currency.PaymentContext.clear();
 					}
 						
 					PlayerTransaction pt = new PlayerTransaction(TransactionType.SELL_CUSTOM);

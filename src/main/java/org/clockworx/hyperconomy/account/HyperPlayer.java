@@ -156,12 +156,88 @@ public class HyperPlayer implements HyperAccount {
 	}
 
 	public double getBalance() {
+		if (hc.getCurrencyManager() != null && hc.getCurrencyManager().usesItemAccount(this)) {
+			if (hc.getCurrencyManager().usesPhysicalWallet(this)) {
+				return hc.getCurrencyManager().walletBalance(this);
+			}
+			return balance;
+		}
 		if (hc.getMC().useExternalEconomy()) {
 			checkExternalAccount();
 			return hc.getMC().getEconomyProvider().getAccountBalance(name);
 		} else {
 			return balance;
 		}
+	}
+
+	/**
+	 * Returns the stored numeric balance, ignoring item wallets.
+	 *
+	 * @return the internal account balance
+	 */
+	public double getInternalBalance() {
+		return balance;
+	}
+
+	/**
+	 * Adds {@code delta} to the internal numeric balance and persists it.
+	 *
+	 * @param delta amount to add; may be negative
+	 */
+	public void adjustInternalBalance(double delta) {
+		this.balance += delta;
+		HashMap<String,String> conditions = new HashMap<String,String>();
+		HashMap<String,String> values = new HashMap<String,String>();
+		conditions.put("NAME", name);
+		values.put("BALANCE", balance+"");
+		hc.getSQLWrite().performUpdate(TableNames.table("players"), values, conditions);
+		hc.getHyperEventHandler().fireEvent(new HyperPlayerModificationEvent(this));
+	}
+
+	/**
+	 * Returns whether this account can fund a shop purchase, including the
+	 * current city's bank when per-city banks are enabled.
+	 *
+	 * @param amount purchase total
+	 * @return {@code true} if wallet plus the current city bank can pay
+	 */
+	public boolean hasPurchaseFunds(double amount) {
+		if (hc.getCurrencyManager() != null && (hc.getCurrencyManager().isItemBased() || hc.getCurrencyManager().isPerCityBanks())) {
+			return hc.getCurrencyManager().hasPurchaseFunds(this, amount);
+		}
+		return hasBalance(amount);
+	}
+
+	/**
+	 * Withdraws a shop purchase from inventory/wallet first, then the current
+	 * city's bank, according to configuration.
+	 *
+	 * @param amount purchase total
+	 * @return {@code true} if the withdrawal succeeded
+	 */
+	public boolean withdrawPurchase(double amount) {
+		if (hc.getCurrencyManager() != null && (hc.getCurrencyManager().isItemBased() || hc.getCurrencyManager().isPerCityBanks())) {
+			return hc.getCurrencyManager().withdrawPurchase(this, amount);
+		}
+		if (!hasBalance(amount)) {
+			return false;
+		}
+		withdraw(amount);
+		return true;
+	}
+
+	/**
+	 * Pays a sale into inventory/wallet, or into the current city's bank when
+	 * {@code economy.sale-destination} is {@code bank}.
+	 *
+	 * @param amount sale proceeds
+	 */
+	public void depositSale(double amount) {
+		if (hc.getCurrencyManager() != null && (hc.getCurrencyManager().isItemBased() || hc.getCurrencyManager().isPerCityBanks())) {
+			hc.getCurrencyManager().depositSale(this, amount);
+			return;
+		}
+		deposit(amount);
 	}
 	public double getX() {
 		return location.getX();
@@ -290,6 +366,9 @@ public class HyperPlayer implements HyperAccount {
 			double moneyfloor = hc.getConf().getDouble("tax.dynamic.money-floor");
 			double moneycap = hc.getConf().getDouble("tax.dynamic.money-cap");
 			double cbal = getBalance();
+			if (hc.getCurrencyManager() != null && hc.getCurrencyManager().isPerCityBanks()) {
+				cbal += hc.getCurrencyManager().cityBankBalance(this);
+			}
 			double maxtaxrate = hc.getConf().getDouble("tax.dynamic.max-tax-percent") / 100.0;
 			if (cbal >= moneycap) {
 				salestax = price * maxtaxrate;
@@ -360,6 +439,18 @@ public class HyperPlayer implements HyperAccount {
 
 
 	public void setBalance(double balance) {
+		if (hc.getCurrencyManager() != null && hc.getCurrencyManager().usesItemAccount(this)) {
+			if (hc.getCurrencyManager().usesPhysicalWallet(this)) {
+				hc.getCurrencyManager().getItemCurrency().clear(this);
+				if (balance > 0) {
+					hc.getCurrencyManager().depositWallet(this, balance);
+				}
+			} else {
+				setInternalBalance(balance);
+			}
+			hc.getLog().writeAuditLog(name, "setbalance", balance, "item");
+			return;
+		}
 		if (hc.getMC().useExternalEconomy()) {
 			checkExternalAccount();
 			hc.getMC().getEconomyProvider().withdrawAccount(name, hc.getMC().getEconomyProvider().getAccountBalance(name));
@@ -381,6 +472,11 @@ public class HyperPlayer implements HyperAccount {
 	}
 
 	public void deposit(double amount) {
+		if (hc.getCurrencyManager() != null && hc.getCurrencyManager().usesItemAccount(this)) {
+			hc.getCurrencyManager().depositWallet(this, amount);
+			hc.getLog().writeAuditLog(name, "deposit", amount, "item");
+			return;
+		}
 		if (hc.getMC().useExternalEconomy()) {
 			checkExternalAccount();
 			hc.getMC().getEconomyProvider().depositAccount(name, amount);
@@ -399,6 +495,11 @@ public class HyperPlayer implements HyperAccount {
 	
 
 	public void withdraw(double amount) {
+		if (hc.getCurrencyManager() != null && hc.getCurrencyManager().usesItemAccount(this)) {
+			hc.getCurrencyManager().withdrawWallet(this, amount);
+			hc.getLog().writeAuditLog(name, "withdrawal", amount, "item");
+			return;
+		}
 		if (hc.getMC().useExternalEconomy()) {
 			checkExternalAccount();
 			hc.getMC().getEconomyProvider().withdrawAccount(name, amount);

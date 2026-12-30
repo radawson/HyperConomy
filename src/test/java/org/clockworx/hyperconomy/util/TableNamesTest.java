@@ -49,6 +49,7 @@ public class TableNamesTest {
 		assertEquals("hyperconomy_time_effects", TableNames.table("time_effects"));
 		assertEquals("hyperconomy_chest_shops", TableNames.table("chest_shops"));
 		assertEquals("hyperconomy_chest_shop_items", TableNames.table("chest_shop_items"));
+		assertEquals("hyperconomy_city_banks", TableNames.table("city_banks"));
 		assertEquals("hyperconomy_composites", TableNames.table(TableNames.COMPOSITES_SUFFIX));
 
 		for (String suffix : TableNames.TABLE_SUFFIXES) {

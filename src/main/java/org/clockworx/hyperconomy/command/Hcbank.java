@@ -30,6 +30,9 @@ public class Hcbank extends BaseCommand implements HyperCommand {
 			data.addResponse(L.get("HCBANK_HELP"));
 			return data;
 		}
+		if (handleCityBankCommand(data)) {
+			return data;
+		}
 		if (args[0].equalsIgnoreCase("create") || args[0].equalsIgnoreCase("c")) {
 			if (args.length != 2) {
 				data.addResponse(L.get("HCBANK_CREATE_HELP"));
@@ -378,7 +381,116 @@ public class Hcbank extends BaseCommand implements HyperCommand {
 		
 		return data;
 	}
-	
-	
+
+	/**
+	 * Handles per-city bank commands when {@code economy.per-city-banks} is enabled.
+	 *
+	 * <p>Supported forms:
+	 * <ul>
+	 *   <li>{@code /hcbank balance [economy]}</li>
+	 *   <li>{@code /hcbank deposit <amount>}</li>
+	 *   <li>{@code /hcbank withdraw <amount>}</li>
+	 *   <li>{@code /hcbank cities}</li>
+	 *   <li>{@code /hcbank admin <player> [economy]}</li>
+	 * </ul>
+	 *
+	 * @param data command data
+	 * @return {@code true} if the command was a city-bank command
+	 */
+	private boolean handleCityBankCommand(CommandData data) {
+		String sub = args[0];
+		boolean cityWord = sub.equalsIgnoreCase("balance") || sub.equalsIgnoreCase("bal")
+				|| sub.equalsIgnoreCase("cities") || sub.equalsIgnoreCase("city")
+				|| sub.equalsIgnoreCase("admin");
+		boolean amountDeposit = (sub.equalsIgnoreCase("deposit") || sub.equalsIgnoreCase("d")) && args.length == 2;
+		boolean amountWithdraw = (sub.equalsIgnoreCase("withdraw") || sub.equalsIgnoreCase("w")) && args.length == 2;
+		if (!cityWord && !amountDeposit && !amountWithdraw) {
+			return false;
+		}
+		if (hc.getCurrencyManager() == null || !hc.getCurrencyManager().isPerCityBanks()) {
+			data.addResponse("Per-city banks are disabled. Set economy.per-city-banks: true to use this command.");
+			return true;
+		}
+		org.clockworx.hyperconomy.currency.CityBankManager banks = hc.getCurrencyManager().getCityBanks();
+		String economy = hc.getCurrencyManager().resolveEconomy(hp);
+		if (sub.equalsIgnoreCase("balance") || sub.equalsIgnoreCase("bal")) {
+			if (args.length >= 2) {
+				economy = args[1];
+			}
+			double bank = banks.getBalance(hp.getName(), economy);
+			data.addResponse("City bank (" + economy + "): " + L.formatMoney(bank));
+			data.addResponse("Wallet: " + L.formatMoney(hp.getBalance()));
+			return true;
+		}
+		if (sub.equalsIgnoreCase("cities") || sub.equalsIgnoreCase("city")) {
+			data.addResponse("City banks for " + hp.getName() + ":");
+			java.util.List<org.clockworx.hyperconomy.currency.CityBankLedger.CityBankBalance> rows = banks.listBalances(hp.getName());
+			if (rows.isEmpty()) {
+				data.addResponse("None");
+			}
+			for (org.clockworx.hyperconomy.currency.CityBankLedger.CityBankBalance row : rows) {
+				data.addResponse(row.getEconomy() + ": " + L.formatMoney(row.getBalance()));
+			}
+			return true;
+		}
+		if (amountDeposit) {
+			double amount = parseAmount(args[1]);
+			if (amount <= 0) {
+				data.addResponse(L.get("TRANSFER_GREATER_THAN_ZERO"));
+				return true;
+			}
+			if (!hc.getCurrencyManager().depositCityBank(hp, amount)) {
+				data.addResponse(L.get("INSUFFICIENT_FUNDS"));
+				return true;
+			}
+			data.addResponse("Deposited " + L.formatMoney(amount) + " into the " + economy + " bank.");
+			return true;
+		}
+		if (amountWithdraw) {
+			double amount = parseAmount(args[1]);
+			if (amount <= 0) {
+				data.addResponse(L.get("TRANSFER_GREATER_THAN_ZERO"));
+				return true;
+			}
+			if (!hc.getCurrencyManager().withdrawCityBank(hp, amount)) {
+				data.addResponse("The " + economy + " bank does not have enough funds.");
+				return true;
+			}
+			data.addResponse("Withdrew " + L.formatMoney(amount) + " from the " + economy + " bank.");
+			return true;
+		}
+		if (sub.equalsIgnoreCase("admin")) {
+			if (!hp.hasPermission("hyperconomy.admin")) {
+				data.addResponse(L.get("YOU_DONT_HAVE_PERMISSION"));
+				return true;
+			}
+			if (args.length == 1) {
+				data.addResponse("City bank balances:");
+				for (org.clockworx.hyperconomy.currency.CityBankLedger.CityBankBalance row : banks.listBalances()) {
+					data.addResponse(row.getPlayer() + " / " + row.getEconomy() + ": " + L.formatMoney(row.getBalance()));
+				}
+				return true;
+			}
+			String player = args[1];
+			if (args.length >= 3) {
+				data.addResponse(player + " / " + args[2] + ": " + L.formatMoney(banks.getBalance(player, args[2])));
+				return true;
+			}
+			data.addResponse("City banks for " + player + ":");
+			for (org.clockworx.hyperconomy.currency.CityBankLedger.CityBankBalance row : banks.listBalances(player)) {
+				data.addResponse(row.getEconomy() + ": " + L.formatMoney(row.getBalance()));
+			}
+			return true;
+		}
+		return true;
+	}
+
+	private double parseAmount(String raw) {
+		try {
+			return Double.parseDouble(raw);
+		} catch (Exception e) {
+			return -1;
+		}
+	}
 
 }
