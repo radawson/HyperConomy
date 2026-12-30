@@ -60,6 +60,14 @@ public class UpdateYML {
 		cfg.setDefault("economy.per-city-banks", false);
 		cfg.setDefault("economy.purchase-source", "inventory-then-bank");
 		cfg.setDefault("economy.sale-destination", "inventory");
+		cfg.setDefault("economy.location.enabled", false);
+		cfg.setDefault("economy.location.worldguard", true);
+		cfg.setDefault("economy.location.villages", true);
+		cfg.setDefault("economy.location.auto-create", true);
+		cfg.setDefault("economy.location.template", "default");
+		cfg.setDefault("economy.location.world-name-pattern", "world:{world}");
+		cfg.setDefault("economy.location.unmapped-regions", true);
+		cfg.setDefault("economy.location.unnamed-villages", false);
 		
 
 		cfg.setDefault("sql.use-mysql", false);

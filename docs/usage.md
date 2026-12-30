@@ -29,7 +29,7 @@ Main HyperConomy command. Displays help and plugin information.
 Display your account balance.
 
 **Usage:**
-- `/hcbalance` - Show your balance
+- `/hcbalance` - Show your balance and current economy
 - `/hcbalance <player>` - Show another player's balance (requires `hyperconomy.balanceall`)
 
 **Permission:** `hyperconomy.use` (own balance), `hyperconomy.balanceall` (others)
@@ -264,7 +264,8 @@ Set your account password.
 Set your economy (admin only).
 
 **Usage:**
-- `/seteconomy <economy>` - Switch to different economy
+- `/seteconomy <economy>` - Switch to different economy. When location mode is on, this pins the economy over shop, WorldGuard, village, and world defaults.
+- `/seteconomy default` - When location mode is on, clear the pin and restore the location hierarchy. When location mode is off, switch to the economy named `default` if it exists.
 
 **Permission:** `hyperconomy.admin`
 
@@ -275,6 +276,7 @@ Manage economies (admin only).
 - `/hceconomy create <name>` - Create new economy
 - `/hceconomy list` - List all economies
 - `/hceconomy delete <name>` - Delete economy
+- `/hceconomy where` - Show the resolved economy, source, pin status, and location details
 
 **Permission:** `hyperconomy.admin`
 

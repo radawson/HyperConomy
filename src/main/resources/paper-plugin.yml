@@ -19,4 +19,13 @@ dependencies:
     CoinOfTheRealm:
       load: BEFORE
       required: false
+    WorldGuard:
+      load: BEFORE
+      required: false
+    WorldEdit:
+      load: BEFORE
+      required: false
+    Villages:
+      load: BEFORE
+      required: false
 

@@ -2,8 +2,13 @@ package org.clockworx.hyperconomy.command;
 
 import org.clockworx.hyperconomy.HyperConomy;
 
-
-
+/**
+ * Sets a player's economy.
+ *
+ * <p>When location mode is enabled, {@code /seteconomy <economy>} pins that
+ * economy over the shop, WorldGuard, village, and world hierarchy.
+ * {@code /seteconomy default} clears the pin and restores the hierarchy.
+ */
 public class Seteconomy extends BaseCommand implements HyperCommand {
 
 	public Seteconomy(HyperConomy hc) {
@@ -16,9 +21,21 @@ public class Seteconomy extends BaseCommand implements HyperCommand {
 		try {
 			if (args.length == 1) {
 				String economy = args[0];
+				boolean locationEnabled = hc.getLocationEconomyManager() != null
+						&& hc.getLocationEconomyManager().isEnabled();
+				if (locationEnabled && economy.equalsIgnoreCase("default") && hp != null) {
+					hp.clearEconomyOverride();
+					hc.getLocationEconomyManager().apply(hp);
+					data.addResponse(L.get("ECONOMY_SET"));
+					return data;
+				}
 				if (dm.economyExists(economy)) {
 					if (hp != null) {
-						hp.setEconomy(economy);
+						if (locationEnabled) {
+							hp.setEconomyOverride(economy);
+						} else {
+							hp.setEconomy(economy);
+						}
 						data.addResponse(L.get("ECONOMY_SET"));
 					} else {
 						hc.setConsoleEconomy(economy);

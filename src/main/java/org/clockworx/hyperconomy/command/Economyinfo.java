@@ -13,6 +13,9 @@ public class Economyinfo extends BaseCommand implements HyperCommand {
 		if (!validate(data)) return data;
 		try {
 			if (args.length == 0) {
+				if (hp != null && hc.getLocationEconomyManager() != null) {
+					hc.getLocationEconomyManager().apply(hp);
+				}
 				data.addResponse(L.f(L.get("PART_OF_ECONOMY"), getEconomyName()));
 			} else {
 				data.addResponse(L.get("ECONOMYINFO_INVALID"));

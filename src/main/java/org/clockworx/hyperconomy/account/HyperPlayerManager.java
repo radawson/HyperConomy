@@ -68,6 +68,9 @@ public class HyperPlayerManager implements HyperEventListener {
 				if (hc.getCurrencyManager() != null) {
 					hc.getCurrencyManager().settlePendingItemBalance(hp);
 				}
+				if (hc.getLocationEconomyManager() != null) {
+					hc.getLocationEconomyManager().apply(hp);
+				}
 				if (hp.getName().equalsIgnoreCase(config.getString("shop.default-server-shop-account"))) hc.getMC().kickPlayer(hevent.getHyperPlayer(), hc.getLanguageFile().get("CANT_USE_ACCOUNT"));
 			} catch (Exception e) {
 				hc.gSDL().getErrorWriter().writeError(e);
@@ -96,8 +99,14 @@ public class HyperPlayerManager implements HyperEventListener {
 		QueryResult playerData = hc.getSQLRead().select("SELECT * FROM " + TableNames.table("players"));
 		while (playerData.next()) {
 			HLocation sl = new HLocation(playerData.getString("WORLD"), playerData.getDouble("X"), playerData.getDouble("Y"), playerData.getDouble("Z"));
+			String override = "";
+			try {
+				override = playerData.getString("ECONOMY_OVERRIDE");
+			} catch (Exception ignored) {
+				override = "";
+			}
 			HyperPlayer hplayer = new HyperPlayer(hc, playerData.getString("NAME"), playerData.getString("UUID"), playerData.getString("ECONOMY"), 
-					playerData.getDouble("BALANCE"), sl, playerData.getString("HASH"), playerData.getString("SALT"));
+					playerData.getDouble("BALANCE"), sl, playerData.getString("HASH"), playerData.getString("SALT"), override);
 			hyperPlayers.put(hplayer.getName().toLowerCase(), hplayer);
 			if (hplayer.getUUIDString() != null && hplayer.getName() != null) {
 				uuidIndex.put(hplayer.getUUIDString(), hplayer.getName().toLowerCase());

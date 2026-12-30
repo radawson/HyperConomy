@@ -45,6 +45,30 @@ economy:
   per-city-banks: false
   purchase-source: inventory-then-bank
   sale-destination: inventory
+  location:
+    # false keeps the historical sticky /seteconomy behaviour.
+    enabled: false
+    worldguard: true
+    villages: true
+    auto-create: true
+    template: default
+    # Default world:{world} so the overworld economy is world:world, not world.
+    # A bare {world} would collide with a city or other economy named world.
+    # world-economies still overrides this pattern.
+    world-name-pattern: "world:{world}"
+    # true: unmapped WorldGuard regions use the region id as the economy.
+    # false: only regions listed in region-economies switch economy.
+    unmapped-regions: true
+    # Per-world override of unmapped-regions. Example:
+    # worlds:
+    #   world_nether:
+    #     unmapped-regions: false
+    worlds: {}
+    # false ignores unnamed villages. true uses the village UUID as the economy key.
+    unnamed-villages: false
+    region-economies: {}
+    village-economies: {}
+    world-economies: {}
 sql:
   use-mysql: false
   log-sql-statements: false

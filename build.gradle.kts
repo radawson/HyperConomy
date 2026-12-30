@@ -10,6 +10,12 @@ plugins {
 
 group = "org.clockworx.hyperconomy"
 
+sourceSets {
+    create("stubs") {
+        java.srcDir("src/stubs/java")
+    }
+}
+
 repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
@@ -18,6 +24,8 @@ repositories {
     maven("https://repo.thenextlvl.net/releases")
     // Vault repository (for API interface - ServiceIO implements this interface)
     maven("https://nexus.hc.to/content/repositories/pub_releases")
+    // WorldGuard / WorldEdit APIs for optional location-economy hooks
+    maven("https://maven.enginehub.org/repo/")
     // Local Maven repository for SimpleDataLib
     mavenLocal()
 }
@@ -82,6 +90,14 @@ dependencies {
     
     // Note: ServiceIO should be installed as a plugin at runtime
     // It implements the Vault Economy interface, so plugins can use either API
+
+    // Optional location providers. Soft-depend at runtime; compileOnly so the
+    // plugin still loads when WorldGuard or Villages is absent.
+    compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.13") { isTransitive = false }
+    compileOnly("com.sk89q.worldguard:worldguard-core:7.0.13") { isTransitive = false }
+    compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.3.9") { isTransitive = false }
+    compileOnly("com.sk89q.worldedit:worldedit-core:7.3.9") { isTransitive = false }
+    compileOnly(sourceSets["stubs"].output)
     
     // Add any additional dependencies here
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")

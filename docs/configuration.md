@@ -7,13 +7,14 @@ This guide covers all configuration options available in HyperConomy's `config.y
 1. [Feature Toggles](#feature-toggles)
 2. [Economy Plugin Settings](#economy-plugin-settings)
 3. [Currency Configuration](#currency-configuration)
-4. [Database Settings](#database-settings)
-5. [Tax Configuration](#tax-configuration)
-6. [Shop Settings](#shop-settings)
-7. [Multi-Server Configuration](#multi-server-configuration)
-8. [Remote GUI Settings](#remote-gui-settings)
-9. [Web Page Settings](#web-page-settings)
-10. [Other Settings](#other-settings)
+4. [Location Economies](#location-economies)
+5. [Database Settings](#database-settings)
+6. [Tax Configuration](#tax-configuration)
+7. [Shop Settings](#shop-settings)
+8. [Multi-Server Configuration](#multi-server-configuration)
+9. [Remote GUI Settings](#remote-gui-settings)
+10. [Web Page Settings](#web-page-settings)
+11. [Other Settings](#other-settings)
 
 ## Feature Toggles
 
@@ -141,6 +142,81 @@ economy:
   purchase-source: inventory-then-bank
   sale-destination: inventory
 ```
+
+## Location Economies
+
+When `economy.location.enabled` is `true`, a player's active economy follows their location. Leaving a city returns them to the region, village, or world economy. Set it to `false` to keep the historical sticky `/seteconomy` behaviour.
+
+Resolution order, first match wins:
+
+1. `/seteconomy <economy>` pin, until `/seteconomy default` restores the hierarchy
+2. HyperConomy shop box (`/servershop` p1/p2 area)
+3. WorldGuard region, if WorldGuard is installed (`__global__` is ignored; highest priority wins)
+4. Village, if the Villages plugin is installed
+5. Per-world economy for the Minecraft world, including each Multiverse world
+
+```yaml
+economy:
+  location:
+    enabled: false
+    worldguard: true
+    villages: true
+    auto-create: true
+    template: default
+    world-name-pattern: "world:{world}"
+    unmapped-regions: true
+    worlds: {}
+    unnamed-villages: false
+    region-economies: {}
+    village-economies: {}
+    world-economies: {}
+```
+
+**Settings Explained:**
+
+- **enabled**: `true` recomputes the economy on join, teleport, world change, and the `intervals.shop-check` loop. `false` keeps sticky economies.
+- **worldguard / villages**: Toggle each optional provider.
+- **auto-create**: Create a missing economy from `template` the first time it is needed.
+- **template**: Source economy for auto-created economies. Default `default`.
+- **world-name-pattern**: `{world}` is replaced with the Minecraft world name. Default `world:{world}` so the overworld economy is `world:world` rather than `world`. A bare `{world}` would collide with a city, shop, or other economy already named `world`. The pattern stays configurable, and `world-economies` still overrides it.
+- **unmapped-regions**: `true` lets an unmapped WorldGuard region switch economy using the region id. `false` counts only regions listed in `region-economies`.
+- **worlds.&lt;world&gt;.unmapped-regions**: Per-world override of `unmapped-regions`.
+- **unnamed-villages**: `false` ignores villages that have no name. `true` uses the village UUID as the economy key.
+- **region-economies**: Optional WorldGuard region id to economy overrides. Unmapped regions use the region id when `unmapped-regions` is true.
+- **village-economies**: Optional village name or UUID to economy overrides. Unmapped villages use their own name or UUID.
+- **world-economies**: Optional Minecraft world name to economy overrides.
+
+`/seteconomy <economy>` pins that economy over the location hierarchy. `/seteconomy default` clears the pin and restores shop, WorldGuard, village, then world resolution.
+
+**Example for WorldGuard cities Westeros, Saxony, and Eastport:**
+
+```yaml
+economy:
+  per-city-banks: true
+  location:
+    enabled: true
+    worldguard: true
+    villages: true
+    auto-create: true
+    template: default
+    world-name-pattern: "world:{world}"
+    unmapped-regions: true
+    worlds:
+      world_nether:
+        unmapped-regions: false
+    unnamed-villages: false
+    region-economies:
+      Westeros: Westeros
+      Saxony: Saxony
+      Eastport: Eastport
+    village-economies:
+      Millbrook: Millbrook
+    world-economies:
+      world: world:world
+      world_nether: world:world_nether
+```
+
+WorldGuard and Villages are soft dependencies. Villages detection uses `org.clockworx.villages.api.VillagesAPI` registered with Bukkit's ServicesManager. `/hcbalance` and `/hceconomy where` show the resolved economy. `/hceconomy where` also shows whether a `/seteconomy` pin is active.
 
 ## Database Settings
 

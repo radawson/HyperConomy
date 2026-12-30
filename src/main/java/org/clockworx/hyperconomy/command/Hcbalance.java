@@ -20,6 +20,12 @@ public class Hcbalance extends BaseCommand implements HyperCommand {
 				balance = hp.getBalance();
 				data.addResponse(L.get("SHOP_LINE_BREAK"));
 				data.addResponse(L.f(L.get("PLAYER_BALANCE_MESSAGE"), "", L.formatMoney(balance)));
+				if (hc.getLocationEconomyManager() != null && hc.getLocationEconomyManager().isEnabled()) {
+					org.clockworx.hyperconomy.economy.location.LocationEconomyMatch match = hc.getLocationEconomyManager().apply(hp);
+					data.addResponse("Economy: " + match.getEconomy() + " (" + match.getSource().name().toLowerCase() + ")");
+				} else if (hp.getEconomy() != null) {
+					data.addResponse("Economy: " + hp.getEconomy());
+				}
 				if (hc.getCurrencyManager() != null && hc.getCurrencyManager().isPerCityBanks()) {
 					String economy = hc.getCurrencyManager().resolveEconomy(hp);
 					data.addResponse("City bank (" + economy + "): " + L.formatMoney(hc.getCurrencyManager().cityBankBalance(hp)));

@@ -28,11 +28,14 @@ import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerPickupItemEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
+import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.metadata.MetadataValue;
 import org.bukkit.plugin.Plugin;
@@ -126,6 +129,42 @@ public class BukkitListener implements Listener {
 		HyperPlayer hp = hc.getHyperPlayerManager().getHyperPlayer(event.getPlayer().getUniqueId());
 		if (hp == null) hp = hc.getHyperPlayerManager().getHyperPlayer(event.getPlayer().getName());
 		hc.getHyperEventHandler().fireEvent(new HPlayerJoinEvent(hp));
+		applyLocationEconomy(event.getPlayer());
+	}
+
+	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+	public void onPlayerTeleport(PlayerTeleportEvent event) {
+		if (minimal) return;
+		if (hc.getHyperLock().loadLock()) return;
+		applyLocationEconomy(event.getPlayer());
+	}
+
+	@EventHandler(priority = EventPriority.MONITOR)
+	public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
+		if (minimal) return;
+		if (hc.getHyperLock().loadLock()) return;
+		applyLocationEconomy(event.getPlayer());
+	}
+
+	@EventHandler(priority = EventPriority.MONITOR)
+	public void onWorldLoad(WorldLoadEvent event) {
+		if (minimal) return;
+		if (hc.getLocationEconomyManager() != null && event.getWorld() != null) {
+			hc.getLocationEconomyManager().ensureWorldEconomy(event.getWorld().getName());
+		}
+	}
+
+	private void applyLocationEconomy(Player player) {
+		if (player == null || hc.getLocationEconomyManager() == null || hc.getHyperPlayerManager() == null) {
+			return;
+		}
+		HyperPlayer hp = hc.getHyperPlayerManager().getHyperPlayer(player.getUniqueId());
+		if (hp == null) {
+			hp = hc.getHyperPlayerManager().getHyperPlayer(player.getName());
+		}
+		if (hp != null) {
+			hc.getLocationEconomyManager().apply(hp);
+		}
 	}
 	
 

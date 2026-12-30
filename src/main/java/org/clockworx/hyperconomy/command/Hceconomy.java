@@ -22,7 +22,31 @@ public class Hceconomy extends BaseCommand implements HyperCommand {
 			return data;
 		}
 		
-		if (args[0].equalsIgnoreCase("create") || args[0].equalsIgnoreCase("c")) {
+		if (args[0].equalsIgnoreCase("where") || args[0].equalsIgnoreCase("w")) {
+			if (hp == null) {
+				data.addResponse(L.get("MUST_BE_PLAYER"));
+				return data;
+			}
+			if (hc.getLocationEconomyManager() == null) {
+				data.addResponse("Location economies are not loaded.");
+				return data;
+			}
+			org.clockworx.hyperconomy.economy.location.LocationEconomyMatch match = hc.getLocationEconomyManager().apply(hp);
+			data.addResponse("Economy: " + match.getEconomy());
+			data.addResponse("Source: " + match.getSource().name().toLowerCase());
+			if (match.getDetail() != null) {
+				data.addResponse("Detail: " + match.getDetail());
+			}
+			data.addResponse("Location mode: " + (hc.getLocationEconomyManager().isEnabled() ? "enabled" : "disabled"));
+			if (hp.hasEconomyOverride()) {
+				data.addResponse("Pin: " + hp.getEconomyOverride());
+			} else {
+				data.addResponse("Pin: none");
+			}
+			org.clockworx.hyperconomy.minecraft.HLocation live = hp.getLocation();
+			data.addResponse("World: " + (live == null ? hp.getWorld() : live.getWorld()));
+			return data;
+		} else if (args[0].equalsIgnoreCase("create") || args[0].equalsIgnoreCase("c")) {
 			try {
 				if (dm.economyExists(args[1])) {
 					data.addResponse(L.get("ECONOMY_ALREADY_EXISTS"));
