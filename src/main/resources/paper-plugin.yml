@@ -11,10 +11,10 @@ main: org.clockworx.hyperconomy.bukkit.BukkitConnector
 dependencies:
   server:
     Essentials:
-      load: AFTER
+      load: BEFORE
       required: false
     ServiceIO:
-      load: AFTER
+      load: BEFORE
       required: false
     CoinOfTheRealm:
       load: BEFORE
