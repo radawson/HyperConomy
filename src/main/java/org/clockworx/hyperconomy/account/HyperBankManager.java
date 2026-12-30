@@ -9,12 +9,14 @@ import org.clockworx.hyperconomy.event.DataLoadEvent;
 import org.clockworx.hyperconomy.event.DataLoadEvent.DataLoadType;
 import org.clockworx.hyperconomy.event.HyperEvent;
 import org.clockworx.hyperconomy.event.HyperEventListener;
+import org.clockworx.hyperconomy.util.LoadGuard;
 import org.clockworx.hyperconomy.util.TableNames;
 
 public class HyperBankManager implements HyperEventListener {
 	
 	private transient HyperConomy hc;
 	private ConcurrentHashMap<String, HyperBank> hyperBanks = new ConcurrentHashMap<String, HyperBank>();
+	private boolean banksLoaded;
 	
 	
 	public HyperBankManager(HyperConomy hc) {
@@ -29,7 +31,17 @@ public class HyperBankManager implements HyperEventListener {
 			if (!(devent.loadType == DataLoadType.PLAYER)) return;
 			new Thread(new Runnable() {
 				public void run() {
-					loadData();
+					LoadGuard.runThenAdvance(hc, "load banks", new Runnable() {
+						public void run() {
+							loadData();
+						}
+					}, new Runnable() {
+						public void run() {
+							if (!banksLoaded) {
+								fireBanksLoaded();
+							}
+						}
+					});
 				}
 			}).start();
 		}
@@ -44,6 +56,17 @@ public class HyperBankManager implements HyperEventListener {
 			hyperBanks.put(hBank.getName().toLowerCase(), hBank);
 		}
 		bankData.close();
+		fireBanksLoaded();
+	}
+
+	/**
+	 * Marks banks loaded and advances the startup chain to {@code BANK}.
+	 */
+	private void fireBanksLoaded() {
+		if (banksLoaded) {
+			return;
+		}
+		banksLoaded = true;
 		hc.getHyperEventHandler().fireEventFromAsyncThread(new DataLoadEvent(DataLoadType.BANK));
 		hc.getDebugMode().ayncDebugConsoleMessage("Banks loaded.");
 	}

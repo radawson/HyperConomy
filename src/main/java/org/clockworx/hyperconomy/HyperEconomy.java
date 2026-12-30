@@ -6,8 +6,6 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.regex.Pattern;
-
 import regalowl.simpledatalib.CommonFunctions;
 import regalowl.simpledatalib.sql.QueryResult;
 import regalowl.simpledatalib.sql.SQLRead;
@@ -56,10 +54,9 @@ public class HyperEconomy implements Serializable {
 		this.accountData = accountData;
 		SQLRead sr = hc.getSQLRead();
 		this.economyName = economy;
-		if (accountData.contains(":")) {
-			String[] accountDataArray = accountData.split(Pattern.quote(":"));
-			this.defaultAccount = accountDataArray[1];
-			if (accountDataArray[0].equalsIgnoreCase("BANK")) defaultAccountIsBank = true;
+		if (accountData != null && org.clockworx.hyperconomy.account.AccountNames.isTypedAccount(accountData)) {
+			this.defaultAccount = org.clockworx.hyperconomy.account.AccountNames.accountName(accountData);
+			if (org.clockworx.hyperconomy.account.AccountNames.isBankAccount(accountData)) defaultAccountIsBank = true;
 		} else {
 			this.defaultAccount = accountData;
 		}

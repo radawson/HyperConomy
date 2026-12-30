@@ -25,7 +25,7 @@ The `enable-feature` section controls which features are active in HyperConomy.
 enable-feature:
   shops: true                    # Enable/disable all shop functionality
   item-displays: true            # Enable item display showcases
-  chest-shops: true              # Enable chest shop functionality
+  chest-shops: true              # Enable chest shop functionality. Startup still completes when this is false.
   info-signs: true               # Enable information signs
   composite-items: false         # Enable item price linking to recipes
   player-shops: true              # Enable player-owned shops

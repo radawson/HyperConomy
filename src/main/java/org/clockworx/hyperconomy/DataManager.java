@@ -7,7 +7,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.regex.Pattern;
 
 import regalowl.simpledatalib.CommonFunctions;
 import regalowl.simpledatalib.file.FileConfiguration;
@@ -16,6 +15,7 @@ import regalowl.simpledatalib.sql.QueryResult;
 import regalowl.simpledatalib.sql.SQLRead;
 import regalowl.simpledatalib.sql.SQLWrite;
 import regalowl.simpledatalib.sql.WriteStatement;
+import org.clockworx.hyperconomy.account.AccountNames;
 import org.clockworx.hyperconomy.account.HyperAccount;
 import org.clockworx.hyperconomy.account.HyperBankManager;
 import org.clockworx.hyperconomy.account.HyperPlayerManager;
@@ -34,6 +34,7 @@ import org.clockworx.hyperconomy.shop.Shop;
 import org.clockworx.hyperconomy.tradeobject.TradeObject;
 import org.clockworx.hyperconomy.util.Backup;
 import org.clockworx.hyperconomy.util.DatabaseUpdater;
+import org.clockworx.hyperconomy.util.LoadGuard;
 import org.clockworx.hyperconomy.util.TableNames;
 
 public class DataManager implements HyperEventListener {
@@ -45,6 +46,7 @@ public class DataManager implements HyperEventListener {
 	
 	
 	private boolean loadActive;
+	private boolean economyLoadEventFired;
 	private ConcurrentHashMap<String, HyperEconomy> economies = new ConcurrentHashMap<String, HyperEconomy>();
 	private CopyOnWriteArrayList<String> categories = new CopyOnWriteArrayList<String>();
 	private HashMap<Integer, String> itemDataIdMap = new HashMap<Integer, String>();
@@ -104,17 +106,40 @@ public class DataManager implements HyperEventListener {
 			if (devent.loadType == DataLoadType.START) {
 				if (loadActive) {return;}
 				loadActive = true;
+				economyLoadEventFired = false;
 				new Thread(new Runnable() {
 					public void run() {
-						loadEconomies();
+						LoadGuard.runThenAdvance(hc, "load economies", new Runnable() {
+							public void run() {
+								loadEconomies();
+							}
+						}, new Runnable() {
+							public void run() {
+								if (!economyLoadEventFired && getDefaultEconomy() != null) {
+									fireEconomiesLoaded();
+								} else if (!economyLoadEventFired && hc.getMC() != null) {
+									hc.getMC().logSevere("[HyperConomy] Economy load did not finish. Data load cannot complete.");
+								}
+							}
+						});
 					}
 				}).start();
 			} else if (devent.loadType == DataLoadType.CHEST_SHOPS) {
-				loadAllCategories();
+				LoadGuard.run(hc, "load categories", new Runnable() {
+					public void run() {
+						loadAllCategories();
+					}
+				});
 				hc.getHyperEventHandler().fireEventFromAsyncThread(new DataLoadEvent(DataLoadType.COMPLETE));
-				hc.getHyperLock().setLoadLock(false);
+				if (hc.getHyperLock() != null) {
+					hc.getHyperLock().setLoadLock(false);
+				}
 				loadActive = false;
-				runDatabaseMaintenance();
+				LoadGuard.run(hc, "database maintenance", new Runnable() {
+					public void run() {
+						runDatabaseMaintenance();
+					}
+				});
 			}
 		} else if (event instanceof TradeObjectModificationEvent) {
 			TradeObjectModificationEvent tevent = (TradeObjectModificationEvent)event;
@@ -195,8 +220,24 @@ public class DataManager implements HyperEventListener {
 			if (!econ.successfulLoad()) successfulLoad = false;
 			economies.put(name, econ);
 		}
-		if (!successfulLoad) return;
+		if (!successfulLoad) {
+			if (hc.getMC() != null) {
+				hc.getMC().logSevere("[HyperConomy] Economy load failed. Data load cannot complete.");
+			}
+			return;
+		}
 		hc.getDebugMode().ayncDebugConsoleMessage("Economies loaded.");
+		fireEconomiesLoaded();
+	}
+
+	/**
+	 * Marks economies loaded and advances the startup chain to {@code ECONOMY}.
+	 */
+	private void fireEconomiesLoaded() {
+		if (economyLoadEventFired) {
+			return;
+		}
+		economyLoadEventFired = true;
 		hc.getHyperEventHandler().fireEventFromAsyncThread(new DataLoadEvent(DataLoadType.ECONOMY));
 	}
 	
@@ -424,7 +465,7 @@ public class DataManager implements HyperEventListener {
 	}
 	
 	public HyperEconomy getEconomy(String name) {
-		if (name.equals("base")) return null;
+		if (name == null || name.equals("base")) return null;
 		return getEconomyIB(name);
 	}
 	
@@ -432,9 +473,12 @@ public class DataManager implements HyperEventListener {
 	 * Includes base economy
 	 */
 	public HyperEconomy getEconomyIB(String name) {
+		if (name == null) {
+			return null;
+		}
 		for (Map.Entry<String,HyperEconomy> entry : economies.entrySet()) {
 			HyperEconomy he = entry.getValue();
-			if (he.getName().equalsIgnoreCase(name)) {
+			if (he.getName() != null && he.getName().equalsIgnoreCase(name)) {
 				return he;
 			}
 		}
@@ -447,8 +491,8 @@ public class DataManager implements HyperEventListener {
 	
 	
 	public boolean economyExists(String economy) {
-		if (economy.equalsIgnoreCase("base")) return false;
 		if (economy == null || economy == "") {return false;}
+		if (economy.equalsIgnoreCase("base")) return false;
 		for (Map.Entry<String,HyperEconomy> entry : economies.entrySet()) {
 			HyperEconomy he = entry.getValue();
 			if (he.getName().equalsIgnoreCase(economy)) {
@@ -592,41 +636,37 @@ public class DataManager implements HyperEventListener {
 
 
 	public boolean accountExists(String name) {
-		if (name.contains(":")) {
-			String[] accountData = name.split(Pattern.quote(":"));
-			String accountName = accountData[1];
-			if (accountData[0].equalsIgnoreCase("PLAYER")) {
-				return hc.getHyperPlayerManager().hyperPlayerExists(accountName);
-			} else if (accountData[0].equalsIgnoreCase("BANK")) {
-				return hc.getHyperBankManager().hasBank(accountName);
-			} else {
-				return false;
-			}
-		} else {
-			if (hc.getHyperPlayerManager().hyperPlayerExists(name) || hc.getHyperBankManager().hasBank(name)) return true;
+		if (name == null || name.isEmpty()) {
 			return false;
 		}
+		if (AccountNames.isTypedAccount(name)) {
+			String accountName = AccountNames.accountName(name);
+			if (AccountNames.isPlayerAccount(name)) {
+				return hc.getHyperPlayerManager().hyperPlayerExists(accountName);
+			}
+			return hc.getHyperBankManager().hasBank(accountName);
+		}
+		if (hc.getHyperPlayerManager().hyperPlayerExists(name) || hc.getHyperBankManager().hasBank(name)) return true;
+		return false;
 	}
 	public HyperAccount getAccount(String name) {
-		if (name.contains(":")) {
-			String[] accountData = name.split(Pattern.quote(":"));
-			String accountName = accountData[1];
-			if (accountData[0].equalsIgnoreCase("PLAYER")) {
-				return hc.getHyperPlayerManager().getHyperPlayer(accountName);
-			} else if (accountData[0].equalsIgnoreCase("BANK")) {
-				return hc.getHyperBankManager().getHyperBank(accountName);
-			} else {
-				return null;
-			}
-		} else {
-			String accountName = name;
-			if (hc.getHyperPlayerManager().hyperPlayerExists(accountName)) {
-				return hc.getHyperPlayerManager().getHyperPlayer(accountName);
-			} else if (hc.getHyperBankManager().hasBank(accountName)) {
-				return hc.getHyperBankManager().getHyperBank(accountName);
-			}
+		if (name == null || name.isEmpty()) {
 			return null;
 		}
+		if (AccountNames.isTypedAccount(name)) {
+			String accountName = AccountNames.accountName(name);
+			if (AccountNames.isPlayerAccount(name)) {
+				return hc.getHyperPlayerManager().getHyperPlayer(accountName);
+			}
+			return hc.getHyperBankManager().getHyperBank(accountName);
+		}
+		String accountName = name;
+		if (hc.getHyperPlayerManager().hyperPlayerExists(accountName)) {
+			return hc.getHyperPlayerManager().getHyperPlayer(accountName);
+		} else if (hc.getHyperBankManager().hasBank(accountName)) {
+			return hc.getHyperBankManager().getHyperBank(accountName);
+		}
+		return null;
 	}
 	
 	public ArrayList<HyperAccount> getAccounts() {

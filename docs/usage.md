@@ -11,7 +11,8 @@ This guide covers how to use HyperConomy commands, permissions, and common tasks
 5. [Admin Commands](#admin-commands)
 6. [Permissions](#permissions)
 7. [Common Tasks](#common-tasks)
-8. [Troubleshooting](#troubleshooting)
+8. [Console economy administration](#console-economy-administration)
+9. [Troubleshooting](#troubleshooting)
 
 ## Basic Commands
 
@@ -273,7 +274,8 @@ Set your economy (admin only).
 Manage economies (admin only).
 
 **Usage:**
-- `/hceconomy create <name>` - Create new economy
+- `/hceconomy create <name>` - Create new economy from the `default` template
+- `/hceconomy create <name> <template>` - Create new economy from an existing template
 - `/hceconomy list` - List all economies
 - `/hceconomy delete <name>` - Delete economy
 - `/hceconomy where` - Show the resolved economy, source, pin status, and location details
@@ -311,8 +313,12 @@ Set various HyperConomy settings (admin only).
 
 **Usage:**
 - `/hcset <setting> <value>` - Change setting
+- `/hcset stock <item> <amount>` - Set stock for one item in the active economy
+- `/hcset initiation <item>` - Toggle initial pricing for one item in the active economy
 
 **Permission:** `hyperconomy.admin`
+
+Players use their current economy. Console uses the economy selected with `/seteconomy`. See [Console economy administration](#console-economy-administration).
 
 ### `/hcdelete` or `/hcd`
 Delete objects and accounts (admin only).
@@ -586,6 +592,20 @@ permissions:
 3. Configure economy-specific settings
 4. Create shops in that economy
 
+### Console economy administration
+
+Console commands do not have a player economy. After HyperConomy logs `HyperConomy data loaded: N economies, M players`, run:
+
+```
+hceconomy list
+hceconomy create eastport default
+seteconomy eastport
+hcset stock diamond 100
+hcset initiation diamond
+```
+
+`hceconomy list` prints every loaded economy, including names with a colon such as `world:world`. `hceconomy create <name> <template>` creates `<name>` from `<template>`. `seteconomy <economy>` selects the console economy used by `hcset`. Then `hcset stock` and `hcset initiation` apply to that economy. Economy names may contain `:`; pass the full name, for example `seteconomy world:world`.
+
 ### Setting Up Banks
 
 1. Ensure bank feature is enabled
@@ -614,6 +634,7 @@ permissions:
 **Paper plugin registration:**
 - HyperConomy loads as a Paper plugin. Commands such as `/buy`, `/hceconomy`, and `/hcbank` are registered from `plugin.yml` at runtime.
 - If every HyperConomy command reports `Unknown or incomplete command`, the server is not running the Paper plugin build, or command registration failed during enable. Check the server log for HyperConomy errors.
+- If commands reply `HyperConomy is still loading`, data load has not reached completion. A successful start logs `HyperConomy data loaded: N economies, M players`. Load-step failures are logged with a stack trace.
 - Permission defaults such as `hyperconomy.use` (everyone) and `hyperconomy.bank` (not granted by default) come from `paper-plugin.yml`.
 
 **Check Shop Lock:**

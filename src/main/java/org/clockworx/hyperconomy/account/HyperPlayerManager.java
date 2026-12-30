@@ -14,6 +14,7 @@ import org.clockworx.hyperconomy.event.minecraft.HPlayerJoinEvent;
 import org.clockworx.hyperconomy.event.minecraft.HPlayerQuitEvent;
 import org.clockworx.hyperconomy.minecraft.HLocation;
 import regalowl.simpledatalib.file.FileConfiguration;
+import org.clockworx.hyperconomy.util.LoadGuard;
 import org.clockworx.hyperconomy.util.TableNames;
 
 public class HyperPlayerManager implements HyperEventListener {
@@ -21,6 +22,8 @@ public class HyperPlayerManager implements HyperEventListener {
 	private transient HyperConomy hc;
 	private transient FileConfiguration config;
 	private boolean playersLoaded;
+	private boolean playerValidationScheduled;
+	private boolean loggedMissingOverride;
 	private String defaultServerShopAccount;
 	private boolean uuidSupport;
 	private ConcurrentHashMap<String, HyperPlayer> hyperPlayers = new ConcurrentHashMap<String, HyperPlayer>();
@@ -43,22 +46,53 @@ public class HyperPlayerManager implements HyperEventListener {
 			if (devent.loadType == DataLoadType.ECONOMY) {
 				new Thread(new Runnable() {
 					public void run() {
-						loadData();
+						LoadGuard.runThenAdvance(hc, "load players", new Runnable() {
+							public void run() {
+								loadData();
+							}
+						}, new Runnable() {
+							public void run() {
+								// loadData schedules the PLAYER event after the main-thread
+								// validation pass. If that async query never starts the
+								// pass, fire PLAYER here so loading cannot stall.
+								if (!playersLoaded && !playerValidationScheduled) {
+									firePlayersLoaded();
+								}
+							}
+						});
 					}
 				}).start();
 			} else if (devent.loadType == DataLoadType.BANK) {
-				hc.getMC().runTask(new Runnable() {
+				Runnable loadDefaultAccount = new Runnable() {
 					public void run() {
-						if (!hc.getDataManager().accountExists(defaultServerShopAccount)) {
-							HyperPlayer defaultAccount = new HyperPlayer(hc, defaultServerShopAccount);
-							hyperPlayers.put(defaultServerShopAccount.toLowerCase(), defaultAccount);
-							defaultAccount.setBalance(hc.getConf().getDouble("shop.default-server-shop-account-initial-balance"));
-							defaultAccount.setUUID(UUID.randomUUID().toString());
-						}
-						hc.getHyperEventHandler().fireEventFromAsyncThread(new DataLoadEvent(DataLoadType.DEFAULT_ACCOUNT));
-						hc.getDebugMode().ayncDebugConsoleMessage("Default account loaded.");
+						LoadGuard.runThenAdvance(hc, "load default account", new Runnable() {
+							public void run() {
+								if (defaultServerShopAccount != null
+										&& !hc.getDataManager().accountExists(defaultServerShopAccount)) {
+									HyperPlayer defaultAccount = new HyperPlayer(hc, defaultServerShopAccount);
+									if (defaultAccount.getEconomy() != null) {
+										hyperPlayers.put(defaultServerShopAccount.toLowerCase(), defaultAccount);
+										defaultAccount.setBalance(hc.getConf().getDouble("shop.default-server-shop-account-initial-balance"));
+										defaultAccount.setUUID(UUID.randomUUID().toString());
+									}
+								}
+							}
+						}, new Runnable() {
+							public void run() {
+								hc.getHyperEventHandler().fireEventFromAsyncThread(new DataLoadEvent(DataLoadType.DEFAULT_ACCOUNT));
+								hc.getDebugMode().ayncDebugConsoleMessage("Default account loaded.");
+							}
+						});
 					}
-				});
+				};
+				try {
+					hc.getMC().runTask(loadDefaultAccount);
+				} catch (Throwable scheduleError) {
+					LoadGuard.log(hc, "schedule default account", scheduleError);
+					if (hc.enabled()) {
+						loadDefaultAccount.run();
+					}
+				}
 			}
 		} else if (event instanceof HPlayerJoinEvent) {
 			HPlayerJoinEvent hevent = (HPlayerJoinEvent)event;
@@ -96,44 +130,102 @@ public class HyperPlayerManager implements HyperEventListener {
 	private void loadData() {
 		hyperPlayers.clear();
 		uuidIndex.clear();
+		playerValidationScheduled = false;
 		QueryResult playerData = hc.getSQLRead().select("SELECT * FROM " + TableNames.table("players"));
 		while (playerData.next()) {
-			HLocation sl = new HLocation(playerData.getString("WORLD"), playerData.getDouble("X"), playerData.getDouble("Y"), playerData.getDouble("Z"));
-			String override = "";
 			try {
-				override = playerData.getString("ECONOMY_OVERRIDE");
-			} catch (Exception ignored) {
-				override = "";
-			}
-			HyperPlayer hplayer = new HyperPlayer(hc, playerData.getString("NAME"), playerData.getString("UUID"), playerData.getString("ECONOMY"), 
-					playerData.getDouble("BALANCE"), sl, playerData.getString("HASH"), playerData.getString("SALT"), override);
-			hyperPlayers.put(hplayer.getName().toLowerCase(), hplayer);
-			if (hplayer.getUUIDString() != null && hplayer.getName() != null) {
-				uuidIndex.put(hplayer.getUUIDString(), hplayer.getName().toLowerCase());
+				HLocation sl = new HLocation(playerData.getString("WORLD"), playerData.getDouble("X"), playerData.getDouble("Y"), playerData.getDouble("Z"));
+				String override = "";
+				try {
+					override = playerData.getString("ECONOMY_OVERRIDE");
+				} catch (Exception missingOverride) {
+					if (!loggedMissingOverride) {
+						loggedMissingOverride = true;
+						LoadGuard.log(hc, "read player ECONOMY_OVERRIDE", missingOverride);
+					}
+					override = "";
+				}
+				HyperPlayer hplayer = new HyperPlayer(hc, playerData.getString("NAME"), playerData.getString("UUID"), playerData.getString("ECONOMY"), 
+						playerData.getDouble("BALANCE"), sl, playerData.getString("HASH"), playerData.getString("SALT"), override);
+				if (hplayer.getName() == null) {
+					continue;
+				}
+				hyperPlayers.put(hplayer.getName().toLowerCase(), hplayer);
+				if (hplayer.getUUIDString() != null && hplayer.getName() != null) {
+					uuidIndex.put(hplayer.getUUIDString(), hplayer.getName().toLowerCase());
+				}
+			} catch (Throwable rowError) {
+				LoadGuard.log(hc, "load player row", rowError);
 			}
 		}
 		playerData.close();
-		hc.getMC().runTask(new Runnable() {
+		Runnable validatePlayers = new Runnable() {
 			public void run() {
-				for (HyperPlayer hp:hyperPlayers.values()) {
-					hp.validate();
-				}
-				for (String p : hc.getMC().getOnlinePlayerNames()) {
-					HyperPlayer hp = null;
-					if (!hyperPlayers.containsKey(p.toLowerCase())) {
-						hp = new HyperPlayer(hc, p);
-						hyperPlayers.put(p.toLowerCase(), hp);
-						if (hp.getUUIDString() != null) uuidIndex.put(hp.getUUIDString(), p.toLowerCase());
-					} else {
-						hp = hyperPlayers.get(p.toLowerCase());
+				LoadGuard.runThenAdvance(hc, "validate players", new Runnable() {
+					public void run() {
+						for (HyperPlayer hp:hyperPlayers.values()) {
+							try {
+								hp.validate();
+							} catch (Throwable validateError) {
+								LoadGuard.log(hc, "validate player " + (hp == null ? "null" : hp.getName()), validateError);
+							}
+						}
+						for (String p : hc.getMC().getOnlinePlayerNames()) {
+							try {
+								if (p == null) {
+									continue;
+								}
+								HyperPlayer hp = null;
+								if (!hyperPlayers.containsKey(p.toLowerCase())) {
+									if (hc.getMC().isNpc(p)) {
+										continue;
+									}
+									hp = new HyperPlayer(hc, p);
+									if (hp.getEconomy() == null) {
+										continue;
+									}
+									hyperPlayers.put(p.toLowerCase(), hp);
+									if (hp.getUUIDString() != null) uuidIndex.put(hp.getUUIDString(), p.toLowerCase());
+								} else {
+									hp = hyperPlayers.get(p.toLowerCase());
+								}
+								if (hp != null && p.equalsIgnoreCase(config.getString("shop.default-server-shop-account"))) {
+									hp.kickPlayer(hc.getLanguageFile().get("CANT_USE_ACCOUNT"));
+								}
+							} catch (Throwable onlineError) {
+								LoadGuard.log(hc, "load online player " + p, onlineError);
+							}
+						}
 					}
-					if (p.equalsIgnoreCase(config.getString("shop.default-server-shop-account"))) hp.kickPlayer(hc.getLanguageFile().get("CANT_USE_ACCOUNT"));
-				}
-				hc.getHyperEventHandler().fireEventFromAsyncThread(new DataLoadEvent(DataLoadType.PLAYER));
-				hc.getDebugMode().ayncDebugConsoleMessage("Players loaded.");
-				playersLoaded = true;
+				}, new Runnable() {
+					public void run() {
+						firePlayersLoaded();
+					}
+				});
 			}
-		});
+		};
+		try {
+			playerValidationScheduled = true;
+			hc.getMC().runTask(validatePlayers);
+		} catch (Throwable scheduleError) {
+			playerValidationScheduled = false;
+			LoadGuard.log(hc, "schedule player validation", scheduleError);
+			if (hc.enabled()) {
+				validatePlayers.run();
+			}
+		}
+	}
+
+	/**
+	 * Marks players loaded and advances the startup chain to {@code PLAYER}.
+	 */
+	private void firePlayersLoaded() {
+		if (playersLoaded) {
+			return;
+		}
+		playersLoaded = true;
+		hc.getHyperEventHandler().fireEventFromAsyncThread(new DataLoadEvent(DataLoadType.PLAYER));
+		hc.getDebugMode().ayncDebugConsoleMessage("Players loaded.");
 	}
 	
 	
@@ -231,6 +323,9 @@ public class HyperPlayerManager implements HyperEventListener {
 			if (isNpcIdentity(player, null)) return null;
 			//dm.getHyperBankManager().renameBanksWithThisName(playerName);
 			HyperPlayer newHp = new HyperPlayer(hc, player);
+			if (newHp.getEconomy() == null) {
+				return null;
+			}
 			hyperPlayers.put(playerName, newHp);
 			if (newHp.getUUIDString() != null) uuidIndex.put(newHp.getUUIDString(), playerName);
 			return newHp;
@@ -241,6 +336,9 @@ public class HyperPlayerManager implements HyperEventListener {
 			} else {
 				if (isNpcIdentity(player, null)) return null;
 				HyperPlayer newHp = new HyperPlayer(hc, player);
+				if (newHp.getEconomy() == null) {
+					return null;
+				}
 				hyperPlayers.put(playerName, newHp);
 				if (newHp.getUUIDString() != null) uuidIndex.put(newHp.getUUIDString(), playerName);
 				return newHp;
