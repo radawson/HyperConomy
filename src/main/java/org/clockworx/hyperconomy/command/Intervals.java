@@ -20,9 +20,17 @@ public class Intervals extends BaseCommand implements HyperCommand {
 				data.addResponse("&a" + dm.getHyperShopManager().getShopCheckInterval() + " &9tick (" + "&a" + dm.getHyperShopManager().getShopCheckInterval() / 20 + " &9second) shop update interval.");
 				data.addResponse("&a" + hc.gYH().getSaveInterval()/1000  + " &9second save interval.");
 				data.addResponse("&a" + sw.getBufferSize() + " &9statements in the SQL write buffer.");
+				data.addResponse("&a" + sw.getSyncQueueSize() + " &9statements in the SQL sync write buffer.");
+				data.addResponse("&a" + sw.getPendingWriteCount() + " &9statements waiting to be written.");
+				data.addResponse("&9writeSync: &a" + sw.writeSync());
 				data.addResponse(L.get("LINE_BREAK"));
+			} else if (args[0].equalsIgnoreCase("flush")) {
+				SQLWrite sw = hc.getSQLWrite();
+				int pending = sw.getPendingWriteCount();
+				hc.flushPendingWrites();
+				data.addResponse("&aFlushed " + pending + " queued SQL statement(s). &9Remaining: &a" + sw.getPendingWriteCount());
 			} else {
-				data.addResponse("&cInvalid Parameters.  Use /intervals");
+				data.addResponse("&cInvalid Parameters.  Use /intervals or /intervals flush");
 			}
 		} catch (Exception e) {
 			data.addResponse("&cInvalid Parameters.  Use /intervals");

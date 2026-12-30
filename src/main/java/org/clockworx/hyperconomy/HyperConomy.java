@@ -300,12 +300,67 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 		if (dMode != null) {
 			dMode.syncDebugConsoleMessage("Data loading completed.");
 		}
+		scheduleWriteQueueWatchdog();
 		try {
 			UpdateChecker uc = new UpdateChecker(this);
 			uc.runCheck();
 		} catch (Throwable updateError) {
 			LoadGuard.log(this, "UpdateChecker", updateError);
 		}
+	}
+
+	/**
+	 * Warns when SimpleDataLib still has queued writes after two check cycles.
+	 * A stuck queue means in-memory economy changes are not reaching MySQL.
+	 */
+	private void scheduleWriteQueueWatchdog() {
+		try {
+			mc.runRepeatingTask(new Runnable() {
+				private int lastPending = 0;
+				private int stalledCycles = 0;
+				public void run() {
+					if (!loaded.get() || sdl == null || sdl.getSQLManager() == null) {
+						return;
+					}
+					SQLWrite sw = sdl.getSQLManager().getSQLWrite();
+					if (sw == null) {
+						return;
+					}
+					int pending = sw.getPendingWriteCount();
+					if (pending > 0 && pending >= lastPending) {
+						stalledCycles++;
+						if (stalledCycles >= 2) {
+							mc.logSevere("[HyperConomy] Queued SQL writes are not draining. "
+									+ pending + " statement(s) pending (async=" + sw.getBufferSize()
+									+ ", sync=" + sw.getSyncQueueSize() + ", writeSync=" + sw.writeSync()
+									+ "). Use /intervals flush to write them now.");
+						}
+					} else {
+						stalledCycles = 0;
+					}
+					lastPending = pending;
+				}
+			}, 600L, 600L);
+		} catch (Throwable watchdogError) {
+			LoadGuard.log(this, "write queue watchdog", watchdogError);
+		}
+	}
+
+	/**
+	 * Writes every queued SQL statement immediately.
+	 *
+	 * @return {@code true} when a SQL writer was available
+	 */
+	public boolean flushPendingWrites() {
+		if (sdl == null || sdl.getSQLManager() == null) {
+			return false;
+		}
+		SQLWrite sw = sdl.getSQLManager().getSQLWrite();
+		if (sw == null) {
+			return false;
+		}
+		sw.flushPendingWrites();
+		return true;
 	}
 
 	/**
@@ -377,6 +432,7 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 		if (dm != null) dm.shutDown();
 		mc.cancelAllTasks();
 		if (heh != null && !protect) heh.clearListeners();
+		flushPendingWrites();
 		if (sdl != null) sdl.shutDown();
 		if (protect) mc.setListenerState(true);
 	}

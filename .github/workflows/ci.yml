@@ -31,7 +31,9 @@ jobs:
           distribution: temurin
 
       - name: Checkout SimpleDataLib
-        run: git clone --depth 1 --branch master https://github.com/radawson/SimpleDataLib.git ../SimpleDataLib
+        # HyperConomy shades SimpleDataLib from the sibling checkout. The
+        # queued-write fix lives on SimpleDataLib `dev`.
+        run: git clone --depth 1 --branch dev https://github.com/radawson/SimpleDataLib.git ../SimpleDataLib
 
       - name: Cache Gradle dependencies
         uses: actions/cache@v4

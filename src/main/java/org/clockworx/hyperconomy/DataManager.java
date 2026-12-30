@@ -244,8 +244,8 @@ public class DataManager implements HyperEventListener {
 	
 	private void restoreEconomy(String economy) {
 		SQLWrite sw = hc.getSimpleDataLib().getSQLManager().getSQLWrite();
-		boolean writeState = sw.writeSync();
 		sw.writeSync(true);
+		try {
 		
 		//delete and recreate default object CSV files
 		String defaultObjectsPath = hc.getFolderPath() + File.separator + "defaultObjects.csv";
@@ -307,7 +307,9 @@ public class DataManager implements HyperEventListener {
 		ft.deleteFile(defaultObjectDataPath);
 		
 		sw.writeSyncQueue();
-		sw.writeSync(writeState);
+		} finally {
+			sw.writeSync(false);
+		}
 		hc.getDebugMode().ayncDebugConsoleMessage(economy + " economy recreated.");
 	}
 	
@@ -580,8 +582,8 @@ public class DataManager implements HyperEventListener {
 			}
 			if (name == null || name.equals("base")) return;
 			SQLWrite sw = hc.getSQLWrite();
-			boolean writeState = sw.writeSync();
 			sw.writeSync(true);
+			try {
 			HashMap<String,String> values = new HashMap<String,String>();
 			values.put("NAME", name);
 			values.put("HYPERACCOUNT", defaultServerShopAccount);
@@ -614,7 +616,9 @@ public class DataManager implements HyperEventListener {
 				sw.performInsert(TableNames.table("objects"), values);
 			}
 			sw.writeSyncQueue();
-			sw.writeSync(writeState);
+			} finally {
+				sw.writeSync(false);
+			}
 			HyperEconomy newEconomy = new HyperEconomy(hc, name, templateEconomy.getAccountData());
 			economies.put(name, newEconomy);
 			hc.getHyperEventHandler().fireEvent(new HyperEconomyCreationEvent(newEconomy));

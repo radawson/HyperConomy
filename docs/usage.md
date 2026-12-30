@@ -427,10 +427,11 @@ List all item categories (admin only).
 **Permission:** `hyperconomy.admin`
 
 ### `/intervals` or `/ints`
-Display secondary thread repeat intervals (admin only).
+Display secondary thread repeat intervals and queued SQL write counts (admin only).
 
 **Usage:**
 - `/intervals`
+- `/intervals flush` - Write every queued SQL statement immediately without restarting
 
 **Permission:** `hyperconomy.admin`
 
