@@ -8,13 +8,15 @@ import java.util.Map;
  *
  * <p>First match wins:
  * <ol>
+ *   <li>Manual {@code /seteconomy} override</li>
  *   <li>HyperConomy shop box</li>
  *   <li>Highest-priority WorldGuard region, ignoring {@code __global__}</li>
- *   <li>Named village from the Villages plugin</li>
+ *   <li>Village from the Villages plugin</li>
  *   <li>Per-world economy derived from the Minecraft world name</li>
  * </ol>
  *
  * <p>When location mode is disabled, the stored sticky economy is returned.
+ * {@code /seteconomy default} clears the override so this hierarchy applies again.
  */
 public final class LocationEconomyResolver {
 
@@ -37,17 +39,33 @@ public final class LocationEconomyResolver {
 			return new LocationEconomyMatch(sticky, LocationEconomySource.STICKY, sticky);
 		}
 
+		String override = trimToNull(query.getPlayerOverride());
+		if (override != null) {
+			return new LocationEconomyMatch(override, LocationEconomySource.SET, override);
+		}
+
 		String shopEconomy = trimToNull(query.getShopEconomy());
 		if (shopEconomy != null) {
 			return new LocationEconomyMatch(shopEconomy, LocationEconomySource.SHOP, shopEconomy);
 		}
 
+		String worldName = trimToNull(query.getWorldName());
+		if (worldName == null) {
+			worldName = "world";
+		}
+
 		if (settings.isWorldGuard()) {
 			RegionCandidate region = highestRegion(query.getRegions());
 			if (region != null) {
-				String economy = mappedOrSelf(settings.getRegionEconomies(), region.getId());
-				if (economy != null) {
-					return new LocationEconomyMatch(economy, LocationEconomySource.WORLDGUARD, region.getId());
+				String mapped = lookupIgnoreCase(settings.getRegionEconomies(), region.getId());
+				if (mapped != null) {
+					return new LocationEconomyMatch(mapped, LocationEconomySource.WORLDGUARD, region.getId());
+				}
+				if (settings.unmappedRegionsFor(worldName)) {
+					String economy = trimToNull(region.getId());
+					if (economy != null) {
+						return new LocationEconomyMatch(economy, LocationEconomySource.WORLDGUARD, region.getId());
+					}
 				}
 			}
 		}
@@ -62,10 +80,6 @@ public final class LocationEconomyResolver {
 			}
 		}
 
-		String worldName = trimToNull(query.getWorldName());
-		if (worldName == null) {
-			worldName = "world";
-		}
 		String mappedWorld = lookupIgnoreCase(settings.getWorldEconomies(), worldName);
 		String worldEconomy = mappedWorld != null ? mappedWorld : applyWorldPattern(settings.getWorldNamePattern(), worldName);
 		return new LocationEconomyMatch(worldEconomy, LocationEconomySource.WORLD, worldName);
@@ -105,7 +119,7 @@ public final class LocationEconomyResolver {
 	 */
 	public static String applyWorldPattern(String pattern, String worldName) {
 		String world = worldName == null || worldName.isBlank() ? "world" : worldName;
-		String used = pattern == null || pattern.isBlank() ? "{world}" : pattern;
+		String used = pattern == null || pattern.isBlank() ? LocationEconomySettings.DEFAULT_WORLD_NAME_PATTERN : pattern;
 		return used.replace("{world}", world);
 	}
 

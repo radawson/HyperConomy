@@ -17,9 +17,10 @@ public final class LocationEconomyQuery {
 	private final List<RegionCandidate> regions;
 	private final String villageName;
 	private final String worldName;
+	private final String playerOverride;
 
 	/**
-	 * Creates a query.
+	 * Creates a query with no manual {@code /seteconomy} override.
 	 *
 	 * @param stickyEconomy current stored player economy
 	 * @param shopEconomy economy of the shop box containing the player, or {@code null}
@@ -29,11 +30,27 @@ public final class LocationEconomyQuery {
 	 */
 	public LocationEconomyQuery(String stickyEconomy, String shopEconomy, List<RegionCandidate> regions,
 			String villageName, String worldName) {
+		this(stickyEconomy, shopEconomy, regions, villageName, worldName, null);
+	}
+
+	/**
+	 * Creates a query.
+	 *
+	 * @param stickyEconomy current stored player economy
+	 * @param shopEconomy economy of the shop box containing the player, or {@code null}
+	 * @param regions WorldGuard regions containing the player
+	 * @param villageName village containing the player, or {@code null}
+	 * @param worldName Minecraft world name
+	 * @param playerOverride economy pinned by {@code /seteconomy}, or {@code null}
+	 */
+	public LocationEconomyQuery(String stickyEconomy, String shopEconomy, List<RegionCandidate> regions,
+			String villageName, String worldName, String playerOverride) {
 		this.stickyEconomy = stickyEconomy;
 		this.shopEconomy = shopEconomy;
 		this.regions = regions == null ? List.of() : Collections.unmodifiableList(new ArrayList<RegionCandidate>(regions));
 		this.villageName = villageName;
 		this.worldName = worldName;
+		this.playerOverride = playerOverride;
 	}
 
 	/**
@@ -69,5 +86,12 @@ public final class LocationEconomyQuery {
 	 */
 	public String getWorldName() {
 		return worldName;
+	}
+
+	/**
+	 * @return {@code /seteconomy} override, or {@code null} when the player uses the location hierarchy
+	 */
+	public String getPlayerOverride() {
+		return playerOverride;
 	}
 }

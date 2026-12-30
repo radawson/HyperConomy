@@ -19,7 +19,8 @@ import org.clockworx.hyperconomy.shop.Shop;
  * <p>When {@code economy.location.enabled} is false, this manager leaves the
  * historical sticky player economy unchanged. When enabled, each player's
  * stored economy is rewritten to the shop, WorldGuard region, village, or
- * world economy for their current location.
+ * world economy for their current location, unless {@code /seteconomy} has
+ * pinned an override. {@code /seteconomy default} clears that override.
  */
 public class LocationEconomyManager {
 
@@ -132,10 +133,12 @@ public class LocationEconomyManager {
 		}
 		String villageName = null;
 		if (isEnabled() && villageLookup != null && worldName != null) {
-			villageName = villageLookup.findVillageName(worldName, x, y, z);
+			boolean includeUnnamed = settings != null && settings.isUnnamedVillages();
+			villageName = villageLookup.findVillageName(worldName, x, y, z, includeUnnamed);
 		}
 
-		LocationEconomyQuery query = new LocationEconomyQuery(hp.getEconomy(), shopEconomy, regions, villageName, worldName);
+		LocationEconomyQuery query = new LocationEconomyQuery(hp.getEconomy(), shopEconomy, regions, villageName,
+				worldName, hp.getEconomyOverride());
 		LocationEconomyMatch match = LocationEconomyResolver.resolve(query, settings);
 		String economy = ensureEconomy(match.getEconomy());
 		if (economy != null && !economy.equals(match.getEconomy())) {

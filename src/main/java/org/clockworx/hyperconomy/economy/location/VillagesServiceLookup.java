@@ -15,7 +15,7 @@ public final class VillagesServiceLookup implements VillageLookup {
 	private boolean warnedMissingApi;
 
 	@Override
-	public String findVillageName(String worldName, int x, int y, int z) {
+	public String findVillageName(String worldName, int x, int y, int z, boolean includeUnnamed) {
 		RegisteredServiceProvider<VillagesAPI> registration =
 				Bukkit.getServicesManager().getRegistration(VillagesAPI.class);
 		if (registration == null || registration.getProvider() == null) {
@@ -27,9 +27,13 @@ public final class VillagesServiceLookup implements VillageLookup {
 			return null;
 		}
 		try {
-			return registration.getProvider().getVillageNameAt(worldName, x, y, z);
+			return registration.getProvider().getVillageNameAt(worldName, x, y, z, includeUnnamed);
 		} catch (Throwable ignored) {
-			return null;
+			try {
+				return registration.getProvider().getVillageNameAt(worldName, x, y, z);
+			} catch (Throwable ignoredAgain) {
+				return null;
+			}
 		}
 	}
 }

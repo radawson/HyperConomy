@@ -28,6 +28,7 @@ public class HyperPlayer implements HyperAccount {
 	private String name;
 	private String uuid;
 	private String economy;
+	private String economyOverride;
 	private double balance;
 	private HLocation location;
 	private String hash;
@@ -43,6 +44,7 @@ public class HyperPlayer implements HyperAccount {
 		SQLWrite sw = hc.getSQLWrite();
 		balance = hc.getConf().getDouble("economy-plugin.starting-player-account-balance");
 		economy = "default";
+		economyOverride = "";
 		if (hc.getMC().isOnline(this)) {
 			if (hc.getHyperPlayerManager().uuidSupport()) uuid = hc.getMC().getUUID(this).toString();
 			this.location = hc.getMC().getLocation(this);
@@ -50,6 +52,7 @@ public class HyperPlayer implements HyperAccount {
 			values.put("NAME", name);
 			values.put("UUID", uuid);
 			values.put("ECONOMY", economy);
+			values.put("ECONOMY_OVERRIDE", economyOverride);
 			values.put("BALANCE", balance+"");
 			values.put("X", location.getX()+"");
 			values.put("Y", location.getY()+"");
@@ -63,6 +66,7 @@ public class HyperPlayer implements HyperAccount {
 			HashMap<String,String> values = new HashMap<String,String>();
 			values.put("NAME", name);
 			values.put("ECONOMY", economy);
+			values.put("ECONOMY_OVERRIDE", economyOverride);
 			values.put("BALANCE", balance+"");
 			values.put("X", "0");
 			values.put("Y", "0");
@@ -78,6 +82,23 @@ public class HyperPlayer implements HyperAccount {
 	
 	
 	public HyperPlayer(HyperConomy hc, String name, String uuid, String economy, double balance, HLocation location, String hash, String salt) {
+		this(hc, name, uuid, economy, balance, location, hash, salt, "");
+	}
+
+	/**
+	 * Loads a stored player, including a {@code /seteconomy} location override.
+	 *
+	 * @param hc HyperConomy instance
+	 * @param name player name
+	 * @param uuid player UUID
+	 * @param economy stored economy
+	 * @param balance stored balance
+	 * @param location stored location
+	 * @param hash account hash
+	 * @param salt account salt
+	 * @param economyOverride pinned economy, or blank when location hierarchy applies
+	 */
+	public HyperPlayer(HyperConomy hc, String name, String uuid, String economy, double balance, HLocation location, String hash, String salt, String economyOverride) {
 		this.hc = hc;
 		this.name = name;
 		this.uuid = uuid;
@@ -86,6 +107,7 @@ public class HyperPlayer implements HyperAccount {
 		this.location = location;
 		this.hash = hash;
 		this.salt = salt;
+		this.economyOverride = economyOverride == null ? "" : economyOverride;
 	}
 	
 	
@@ -149,6 +171,53 @@ public class HyperPlayer implements HyperAccount {
 	}
 	public String getEconomy() {
 		return economy;
+	}
+
+	/**
+	 * @return pinned {@code /seteconomy} economy, or blank when none is set
+	 */
+	public String getEconomyOverride() {
+		return economyOverride;
+	}
+
+	/**
+	 * @return {@code true} when {@code /seteconomy} has pinned an economy
+	 */
+	public boolean hasEconomyOverride() {
+		return economyOverride != null && !economyOverride.isBlank();
+	}
+
+	/**
+	 * Pins a manual economy that overrides location defaults until
+	 * {@link #clearEconomyOverride()} or {@code /seteconomy default}.
+	 *
+	 * @param economy economy name to pin
+	 */
+	public void setEconomyOverride(String economy) {
+		HashMap<String,String> conditions = new HashMap<String,String>();
+		HashMap<String,String> values = new HashMap<String,String>();
+		conditions.put("NAME", name);
+		String pinned = economy == null ? "" : economy;
+		values.put("ECONOMY_OVERRIDE", pinned);
+		hc.getSQLWrite().performUpdate(TableNames.table("players"), values, conditions);
+		this.economyOverride = pinned;
+		if (!pinned.isBlank()) {
+			setEconomy(pinned);
+		}
+		hc.getHyperEventHandler().fireEvent(new HyperPlayerModificationEvent(this));
+	}
+
+	/**
+	 * Clears a {@code /seteconomy} pin so location resolution applies again.
+	 */
+	public void clearEconomyOverride() {
+		HashMap<String,String> conditions = new HashMap<String,String>();
+		HashMap<String,String> values = new HashMap<String,String>();
+		conditions.put("NAME", name);
+		values.put("ECONOMY_OVERRIDE", "");
+		hc.getSQLWrite().performUpdate(TableNames.table("players"), values, conditions);
+		this.economyOverride = "";
+		hc.getHyperEventHandler().fireEvent(new HyperPlayerModificationEvent(this));
 	}
 	public HyperEconomy getHyperEconomy() {
 		DataManager em = hc.getDataManager();

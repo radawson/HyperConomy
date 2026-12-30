@@ -113,7 +113,7 @@ HyperConomy supports creating unlimited separate economies.
 - Independent pricing
 - Separate accounts
 - Economy-specific shops
-- Optional location economies: shop box, then WorldGuard region, then village, then a per-world default
+- Optional location economies: `/seteconomy` pin, then shop box, WorldGuard region, village, then a per-world default
 
 ## Currency System
 

@@ -153,6 +153,10 @@ public class CurrencyManager {
 			return context;
 		}
 		if (hp != null && hc.getDataManager() != null && hc.getHyperShopManager() != null) {
+			if (hc.getLocationEconomyManager() != null && hc.getLocationEconomyManager().isEnabled()
+					&& hp.hasEconomyOverride()) {
+				return hc.getLocationEconomyManager().apply(hp).getEconomy();
+			}
 			Shop shop = hc.getHyperShopManager().getShop(hp);
 			if (shop != null && shop.getEconomy() != null) {
 				return shop.getEconomy();

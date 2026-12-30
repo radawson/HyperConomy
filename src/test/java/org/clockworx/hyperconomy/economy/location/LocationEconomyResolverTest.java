@@ -1,6 +1,8 @@
 package org.clockworx.hyperconomy.economy.location;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Map;
@@ -8,15 +10,28 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * Resolution order: shop box, WorldGuard region, village, then world economy.
+ * Resolution order: {@code /seteconomy} override, shop box, WorldGuard region,
+ * village, then world economy.
  */
 public class LocationEconomyResolverTest {
 
 	private LocationEconomySettings enabledSettings() {
-		return new LocationEconomySettings(true, true, true, true, "default", "{world}",
+		return new LocationEconomySettings(true, true, true, true, "default",
+				LocationEconomySettings.DEFAULT_WORLD_NAME_PATTERN, true, false,
 				Map.of("wg-westeros", "Westeros"),
 				Map.of("Millbrook", "millbrook-econ"),
-				Map.of("creative", "creative-econ"));
+				Map.of("creative", "creative-econ"),
+				Map.of());
+	}
+
+	@Test
+	public void setEconomyOverrideBeatsShopRegionVillageAndWorld() {
+		LocationEconomyQuery query = new LocationEconomyQuery("sticky", "shop-econ",
+				List.of(new RegionCandidate("Saxony", 10, 1000)),
+				"Millbrook", "world", "Pinned");
+		LocationEconomyMatch match = LocationEconomyResolver.resolve(query, enabledSettings());
+		assertEquals("Pinned", match.getEconomy());
+		assertEquals(LocationEconomySource.SET, match.getSource());
 	}
 
 	@Test
@@ -53,7 +68,7 @@ public class LocationEconomyResolverTest {
 		LocationEconomyQuery query = new LocationEconomyQuery("Westeros", null, List.of(),
 				null, "world_nether");
 		LocationEconomyMatch match = LocationEconomyResolver.resolve(query, enabledSettings());
-		assertEquals("world_nether", match.getEconomy());
+		assertEquals("world:world_nether", match.getEconomy());
 		assertEquals(LocationEconomySource.WORLD, match.getSource());
 	}
 
@@ -94,7 +109,7 @@ public class LocationEconomyResolverTest {
 	@Test
 	public void disabledProvidersFallThrough() {
 		LocationEconomySettings settings = new LocationEconomySettings(true, false, false, true, "default",
-				"world:{world}", Map.of(), Map.of(), Map.of());
+				"world:{world}", true, false, Map.of(), Map.of(), Map.of(), Map.of());
 		LocationEconomyQuery query = new LocationEconomyQuery("sticky", null,
 				List.of(new RegionCandidate("Saxony", 10, 100)),
 				"Millbrook", "resource");
@@ -107,7 +122,7 @@ public class LocationEconomyResolverTest {
 	public void stickyEconomyIsKeptWhenLocationModeIsDisabled() {
 		LocationEconomyQuery query = new LocationEconomyQuery("Saxony", "shop-econ",
 				List.of(new RegionCandidate("Westeros", 10, 100)),
-				"Millbrook", "world");
+				"Millbrook", "world", "Pinned");
 		LocationEconomyMatch match = LocationEconomyResolver.resolve(query, LocationEconomySettings.disabled());
 		assertEquals("Saxony", match.getEconomy());
 		assertEquals(LocationEconomySource.STICKY, match.getSource());
@@ -119,22 +134,83 @@ public class LocationEconomyResolverTest {
 		assertEquals("creative-econ", LocationEconomyResolver.resolve(mapped, enabledSettings()).getEconomy());
 
 		LocationEconomySettings patterned = new LocationEconomySettings(true, true, true, true, "default",
-				"world:{world}", Map.of(), Map.of(), Map.of());
+				"{world}", true, false, Map.of(), Map.of(), Map.of(), Map.of());
 		LocationEconomyQuery query = new LocationEconomyQuery("sticky", null, List.of(), null, "world");
-		assertEquals("world:world", LocationEconomyResolver.resolve(query, patterned).getEconomy());
+		assertEquals("world", LocationEconomyResolver.resolve(query, patterned).getEconomy());
 	}
 
 	@Test
 	public void leavingACityReturnsTheWorldEconomy() {
 		LocationEconomySettings settings = enabledSettings();
-		LocationEconomyQuery inCity = new LocationEconomyQuery("world", null,
+		LocationEconomyQuery inCity = new LocationEconomyQuery("world:world", null,
 				List.of(new RegionCandidate("Westeros", 8, 4000)),
 				null, "world");
 		assertEquals("Westeros", LocationEconomyResolver.resolve(inCity, settings).getEconomy());
 
 		LocationEconomyQuery outside = new LocationEconomyQuery("Westeros", null, List.of(), null, "world");
 		LocationEconomyMatch match = LocationEconomyResolver.resolve(outside, settings);
-		assertEquals("world", match.getEconomy());
+		assertEquals("world:world", match.getEconomy());
+		assertEquals(LocationEconomySource.WORLD, match.getSource());
+	}
+
+	@Test
+	public void unmappedRegionsCanBeDisabledGlobally() {
+		LocationEconomySettings settings = new LocationEconomySettings(true, true, true, true, "default",
+				LocationEconomySettings.DEFAULT_WORLD_NAME_PATTERN, false, false,
+				Map.of("wg-westeros", "Westeros"), Map.of(), Map.of(), Map.of());
+		LocationEconomyQuery unmapped = new LocationEconomyQuery("sticky", null,
+				List.of(new RegionCandidate("Wilderness", 4, 9000)),
+				null, "world");
+		LocationEconomyMatch match = LocationEconomyResolver.resolve(unmapped, settings);
+		assertEquals("world:world", match.getEconomy());
+		assertEquals(LocationEconomySource.WORLD, match.getSource());
+
+		LocationEconomyQuery mapped = new LocationEconomyQuery("sticky", null,
+				List.of(new RegionCandidate("wg-westeros", 4, 9000)),
+				null, "world");
+		assertEquals("Westeros", LocationEconomyResolver.resolve(mapped, settings).getEconomy());
+	}
+
+	@Test
+	public void unmappedRegionsCanBeDisabledPerWorld() {
+		LocationEconomySettings settings = new LocationEconomySettings(true, true, true, true, "default",
+				LocationEconomySettings.DEFAULT_WORLD_NAME_PATTERN, true, false,
+				Map.of(), Map.of(), Map.of(), Map.of("world_nether", false));
+		assertTrue(settings.unmappedRegionsFor("world"));
+		assertFalse(settings.unmappedRegionsFor("world_nether"));
+
+		LocationEconomyQuery nether = new LocationEconomyQuery("sticky", null,
+				List.of(new RegionCandidate("Fortress", 2, 1000)),
+				null, "world_nether");
+		LocationEconomyMatch match = LocationEconomyResolver.resolve(nether, settings);
+		assertEquals("world:world_nether", match.getEconomy());
+		assertEquals(LocationEconomySource.WORLD, match.getSource());
+
+		LocationEconomyQuery overworld = new LocationEconomyQuery("sticky", null,
+				List.of(new RegionCandidate("Fortress", 2, 1000)),
+				null, "world");
+		assertEquals("Fortress", LocationEconomyResolver.resolve(overworld, settings).getEconomy());
+	}
+
+	@Test
+	public void unnamedVillageIdIsUsedWhenLookupProvidesOne() {
+		LocationEconomyQuery query = new LocationEconomyQuery("sticky", null, List.of(),
+				"a1b2c3d4-e5f6-7890-abcd-ef1234567890", "world");
+		LocationEconomyMatch match = LocationEconomyResolver.resolve(query, enabledSettings());
+		assertEquals("a1b2c3d4-e5f6-7890-abcd-ef1234567890", match.getEconomy());
+		assertEquals(LocationEconomySource.VILLAGE, match.getSource());
+	}
+
+	@Test
+	public void clearingOverrideRestoresLocationHierarchy() {
+		LocationEconomyQuery pinned = new LocationEconomyQuery("Pinned", null, List.of(),
+				null, "world", "Pinned");
+		assertEquals("Pinned", LocationEconomyResolver.resolve(pinned, enabledSettings()).getEconomy());
+
+		LocationEconomyQuery reset = new LocationEconomyQuery("Pinned", null, List.of(),
+				null, "world", null);
+		LocationEconomyMatch match = LocationEconomyResolver.resolve(reset, enabledSettings());
+		assertEquals("world:world", match.getEconomy());
 		assertEquals(LocationEconomySource.WORLD, match.getSource());
 	}
 }

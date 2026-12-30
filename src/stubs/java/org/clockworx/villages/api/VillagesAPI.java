@@ -18,4 +18,22 @@ public interface VillagesAPI {
 	 * @return village name, or {@code null}
 	 */
 	String getVillageNameAt(String worldName, int x, int y, int z);
+
+	/**
+	 * Returns the village identifier containing the block.
+	 *
+	 * <p>Named villages return their name. When {@code includeUnnamed} is true,
+	 * unnamed villages return their UUID. Older Villages builds may omit this
+	 * overload; HyperConomy then falls back to named-only lookup.
+	 *
+	 * @param worldName world name
+	 * @param x block X
+	 * @param y block Y
+	 * @param z block Z
+	 * @param includeUnnamed whether unnamed villages should be returned
+	 * @return village name or UUID, or {@code null}
+	 */
+	default String getVillageNameAt(String worldName, int x, int y, int z, boolean includeUnnamed) {
+		return getVillageNameAt(worldName, x, y, z);
+	}
 }

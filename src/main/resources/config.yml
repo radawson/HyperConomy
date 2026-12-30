@@ -52,8 +52,18 @@ economy:
     villages: true
     auto-create: true
     template: default
-    # {world} is replaced with the Minecraft world name. Example: world:{world}
-    world-name-pattern: "{world}"
+    # world:{world} keeps each Minecraft world's economy distinct from city names.
+    world-name-pattern: "world:{world}"
+    # true: unmapped WorldGuard regions use the region id as the economy.
+    # false: only regions listed in region-economies switch economy.
+    unmapped-regions: true
+    # Per-world override of unmapped-regions. Example:
+    # worlds:
+    #   world_nether:
+    #     unmapped-regions: false
+    worlds: {}
+    # false ignores unnamed villages. true uses the village UUID as the economy key.
+    unnamed-villages: false
     region-economies: {}
     village-economies: {}
     world-economies: {}

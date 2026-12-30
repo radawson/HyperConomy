@@ -9,15 +9,21 @@ import java.util.Map;
  */
 public final class LocationEconomySettings {
 
+	/** Default world-economy name pattern. {@code {world}} is the Minecraft world name. */
+	public static final String DEFAULT_WORLD_NAME_PATTERN = "world:{world}";
+
 	private final boolean enabled;
 	private final boolean worldGuard;
 	private final boolean villages;
 	private final boolean autoCreate;
 	private final String template;
 	private final String worldNamePattern;
+	private final boolean unmappedRegions;
+	private final boolean unnamedVillages;
 	private final Map<String, String> regionEconomies;
 	private final Map<String, String> villageEconomies;
 	private final Map<String, String> worldEconomies;
+	private final Map<String, Boolean> worldUnmappedRegions;
 
 	/**
 	 * Creates settings.
@@ -28,22 +34,30 @@ public final class LocationEconomySettings {
 	 * @param autoCreate whether missing economies are created from the template
 	 * @param template template economy used when auto-creating
 	 * @param worldNamePattern pattern for per-world economies; {@code {world}} is replaced
+	 * @param unmappedRegions whether unmapped WorldGuard regions switch economy
+	 * @param unnamedVillages whether unnamed villages switch economy
 	 * @param regionEconomies WorldGuard region id to economy overrides
 	 * @param villageEconomies village name to economy overrides
 	 * @param worldEconomies Minecraft world name to economy overrides
+	 * @param worldUnmappedRegions per-world overrides for {@code unmappedRegions}
 	 */
 	public LocationEconomySettings(boolean enabled, boolean worldGuard, boolean villages, boolean autoCreate,
-			String template, String worldNamePattern, Map<String, String> regionEconomies,
-			Map<String, String> villageEconomies, Map<String, String> worldEconomies) {
+			String template, String worldNamePattern, boolean unmappedRegions, boolean unnamedVillages,
+			Map<String, String> regionEconomies, Map<String, String> villageEconomies,
+			Map<String, String> worldEconomies, Map<String, Boolean> worldUnmappedRegions) {
 		this.enabled = enabled;
 		this.worldGuard = worldGuard;
 		this.villages = villages;
 		this.autoCreate = autoCreate;
 		this.template = template == null || template.isBlank() ? "default" : template;
-		this.worldNamePattern = worldNamePattern == null || worldNamePattern.isBlank() ? "{world}" : worldNamePattern;
+		this.worldNamePattern = worldNamePattern == null || worldNamePattern.isBlank()
+				? DEFAULT_WORLD_NAME_PATTERN : worldNamePattern;
+		this.unmappedRegions = unmappedRegions;
+		this.unnamedVillages = unnamedVillages;
 		this.regionEconomies = copyMap(regionEconomies);
 		this.villageEconomies = copyMap(villageEconomies);
 		this.worldEconomies = copyMap(worldEconomies);
+		this.worldUnmappedRegions = copyBooleanMap(worldUnmappedRegions);
 	}
 
 	/**
@@ -52,8 +66,8 @@ public final class LocationEconomySettings {
 	 * @return disabled location settings
 	 */
 	public static LocationEconomySettings disabled() {
-		return new LocationEconomySettings(false, true, true, true, "default", "{world}",
-				Map.of(), Map.of(), Map.of());
+		return new LocationEconomySettings(false, true, true, true, "default", DEFAULT_WORLD_NAME_PATTERN,
+				true, false, Map.of(), Map.of(), Map.of(), Map.of());
 	}
 
 	private static Map<String, String> copyMap(Map<String, String> source) {
@@ -61,6 +75,33 @@ public final class LocationEconomySettings {
 			return Map.of();
 		}
 		return Collections.unmodifiableMap(new LinkedHashMap<String, String>(source));
+	}
+
+	private static Map<String, Boolean> copyBooleanMap(Map<String, Boolean> source) {
+		if (source == null || source.isEmpty()) {
+			return Map.of();
+		}
+		return Collections.unmodifiableMap(new LinkedHashMap<String, Boolean>(source));
+	}
+
+	/**
+	 * Whether unmapped WorldGuard regions should switch economy in a world.
+	 *
+	 * @param worldName Minecraft world name
+	 * @return {@code true} when unmapped regions count in that world
+	 */
+	public boolean unmappedRegionsFor(String worldName) {
+		if (worldName != null) {
+			if (worldUnmappedRegions.containsKey(worldName)) {
+				return Boolean.TRUE.equals(worldUnmappedRegions.get(worldName));
+			}
+			for (Map.Entry<String, Boolean> entry : worldUnmappedRegions.entrySet()) {
+				if (entry.getKey() != null && entry.getKey().equalsIgnoreCase(worldName)) {
+					return Boolean.TRUE.equals(entry.getValue());
+				}
+			}
+		}
+		return unmappedRegions;
 	}
 
 	/**
@@ -106,6 +147,20 @@ public final class LocationEconomySettings {
 	}
 
 	/**
+	 * @return {@code true} when unmapped WorldGuard regions switch economy by default
+	 */
+	public boolean isUnmappedRegions() {
+		return unmappedRegions;
+	}
+
+	/**
+	 * @return {@code true} when unnamed villages switch economy
+	 */
+	public boolean isUnnamedVillages() {
+		return unnamedVillages;
+	}
+
+	/**
 	 * @return region id to economy overrides
 	 */
 	public Map<String, String> getRegionEconomies() {
@@ -124,5 +179,12 @@ public final class LocationEconomySettings {
 	 */
 	public Map<String, String> getWorldEconomies() {
 		return worldEconomies;
+	}
+
+	/**
+	 * @return per-world unmapped-region overrides
+	 */
+	public Map<String, Boolean> getWorldUnmappedRegions() {
+		return worldUnmappedRegions;
 	}
 }

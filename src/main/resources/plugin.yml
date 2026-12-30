@@ -114,7 +114,7 @@ commands:
       permission-message: You do not have permission.
       aliases: [not]
    seteconomy:
-      description: Sets your economy to the specified one.
+      description: Sets your economy. Use /seteconomy default to restore location defaults.
       permission: hyperconomy.admin
       permission-message: You do not have permission.
       aliases: [se]

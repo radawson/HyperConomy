@@ -6,6 +6,8 @@ package org.clockworx.hyperconomy.economy.location;
 public enum LocationEconomySource {
 	/** Legacy sticky player economy, used when location mode is disabled. */
 	STICKY,
+	/** Manual {@code /seteconomy} override that beats the location hierarchy. */
+	SET,
 	/** Explicit HyperConomy shop box. */
 	SHOP,
 	/** WorldGuard region. */

@@ -83,6 +83,7 @@ public class DatabaseUpdater {
 			currentDbVersion = Double.parseDouble(qr.getString("VALUE"));
 			loadTables();
 			ensureCityBanksTable();
+			ensurePlayerEconomyOverrideColumn();
 			if (currentDbVersion == 1.34) {//adds ability for player shops to behave like server shops
 				Table t = hc.getSQLManager().getTable(TableNames.table("shops"));
 				Field f = t.generateField("USE_ECONOMY_STOCK", FieldType.VARCHAR);f.setFieldSize(100);f.setNotNull();f.setDefault("1");
@@ -303,6 +304,7 @@ public class DatabaseUpdater {
 		f = t.addField("NAME", FieldType.VARCHAR);f.setFieldSize(255);f.setUnique();
 		f = t.addField("UUID", FieldType.VARCHAR);f.setFieldSize(255);f.setUnique();
 		f = t.addField("ECONOMY", FieldType.TINYTEXT);
+		f = t.addField("ECONOMY_OVERRIDE", FieldType.VARCHAR);f.setFieldSize(255);f.setNotNull();f.setDefault("");
 		f = t.addField("BALANCE", FieldType.DOUBLE);f.setNotNull();f.setDefault("0");
 		f = t.addField("X", FieldType.DOUBLE);f.setNotNull();f.setDefault("0");
 		f = t.addField("Y", FieldType.DOUBLE);f.setNotNull();f.setDefault("0");
@@ -493,6 +495,23 @@ public class DatabaseUpdater {
 		}
 		addCityBanksTable();
 		hc.getSQLManager().saveTables();
+	}
+
+	/**
+	 * Adds {@code ECONOMY_OVERRIDE} to existing player tables.
+	 * The schema version stays at {@link #requiredDbVersion} so current installs
+	 * keep loading; the column is added only when it is missing.
+	 */
+	private void ensurePlayerEconomyOverrideColumn() {
+		Table t = hc.getSQLManager().getTable(TableNames.table("players"));
+		if (t == null || t.getField("ECONOMY_OVERRIDE") != null) {
+			return;
+		}
+		Field f = t.generateField("ECONOMY_OVERRIDE", FieldType.VARCHAR);
+		f.setFieldSize(255);
+		f.setNotNull();
+		f.setDefault("");
+		t.addFieldToDatabase(f, t.getField("ECONOMY"));
 	}
 
 	/**
