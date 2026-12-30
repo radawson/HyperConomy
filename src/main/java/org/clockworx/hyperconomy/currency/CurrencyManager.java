@@ -189,7 +189,7 @@ public class CurrencyManager {
 		if (shop != null && name.equalsIgnoreCase(shop)) {
 			return true;
 		}
-		return !hp.isOnline() && hp.getUUID() != null && !hp.validUUID();
+		return false;
 	}
 
 	public double walletBalance(HyperPlayer hp) {
@@ -230,19 +230,25 @@ public class CurrencyManager {
 		}
 		if (split.getFromWallet() > 0) {
 			if (usesPhysicalWallet(hp)) {
-				int coins = CurrencyAmounts.toWholeCoins(split.getFromWallet());
+				int coins = CurrencyAmounts.toWholeCoins(split.getFromWallet(), unitValue());
 				WalletResult result = itemCurrency.withdraw(hp, coins);
 				if (!result.isSuccess()) {
 					return false;
 				}
 			} else if (usesItemAccount(hp)) {
-				return false;
+				if (hp.getInternalBalance() + 1.0e-9 < split.getFromWallet()) {
+					return false;
+				}
+				hp.adjustInternalBalance(-split.getFromWallet());
 			} else {
 				legacyWithdraw(hp, split.getFromWallet());
 			}
 		}
 		if (split.getFromBank() > 0) {
 			if (!cityBanks.withdraw(hp.getName(), resolveEconomy(hp), split.getFromBank())) {
+				if (split.getFromWallet() > 0) {
+					depositWallet(hp, split.getFromWallet());
+				}
 				return false;
 			}
 		}
@@ -266,13 +272,11 @@ public class CurrencyManager {
 			return;
 		}
 		if (usesPhysicalWallet(hp)) {
-			itemCurrency.deposit(hp, CurrencyAmounts.toWholeCoins(amount));
+			itemCurrency.deposit(hp, CurrencyAmounts.toWholeCoins(amount, unitValue()));
 			return;
 		}
 		if (usesItemAccount(hp)) {
-			if (perCityBanks) {
-				cityBanks.deposit(hp.getName(), resolveEconomy(hp), payableAmount(amount));
-			}
+			hp.adjustInternalBalance(payableAmount(amount));
 			return;
 		}
 		legacyDeposit(hp, amount);
@@ -280,11 +284,16 @@ public class CurrencyManager {
 
 	public boolean withdrawWallet(HyperPlayer hp, double amount) {
 		if (usesPhysicalWallet(hp)) {
-			int coins = CurrencyAmounts.toWholeCoins(amount);
+			int coins = CurrencyAmounts.toWholeCoins(amount, unitValue());
 			return itemCurrency.withdraw(hp, coins).isSuccess();
 		}
 		if (usesItemAccount(hp)) {
-			return false;
+			double payable = payableAmount(amount);
+			if (hp.getInternalBalance() + 1.0e-9 < payable) {
+				return false;
+			}
+			hp.adjustInternalBalance(-payable);
+			return true;
 		}
 		if (legacyWallet(hp) + 1.0e-9 < amount) {
 			return false;
@@ -298,16 +307,40 @@ public class CurrencyManager {
 			return itemCurrency.count(hp);
 		}
 		if (usesItemAccount(hp)) {
-			return 0;
+			return hp.getInternalBalance();
 		}
 		return legacyWallet(hp);
 	}
 
 	private double payableAmount(double amount) {
 		if (isItemBased()) {
-			return CurrencyAmounts.toWholeCoins(amount);
+			return CurrencyAmounts.toWholeCoins(amount, unitValue());
 		}
 		return amount;
+	}
+
+	private int unitValue() {
+		if (itemCurrency != null) {
+			return itemCurrency.getSettings().getUnitValue();
+		}
+		return 1;
+	}
+
+	/**
+	 * Converts an offline item account's pending balance into inventory coins.
+	 *
+	 * @param hp player who just came online
+	 */
+	public void settlePendingItemBalance(HyperPlayer hp) {
+		if (!usesPhysicalWallet(hp)) {
+			return;
+		}
+		double pending = hp.getInternalBalance();
+		if (pending <= 0) {
+			return;
+		}
+		hp.adjustInternalBalance(-pending);
+		itemCurrency.deposit(hp, CurrencyAmounts.toWholeCoins(pending, unitValue()));
 	}
 
 	private static Integer parseOptionalInt(String raw) {

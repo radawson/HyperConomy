@@ -28,13 +28,6 @@ public class Hcpay extends BaseCommand implements HyperCommand{
 				}
 				if (dm.accountExists(recipient)) {
 					HyperAccount rAccount = dm.getAccount(recipient);
-					if (hc.getCurrencyManager() != null && hc.getCurrencyManager().isItemBased()
-							&& rAccount instanceof HyperPlayer
-							&& !((HyperPlayer) rAccount).isOnline()
-							&& !hc.getCurrencyManager().isPerCityBanks()) {
-						data.addResponse("That player must be online to receive item currency.");
-						return data;
-					}
 					if (hp.hasBalance(amount)) {
 						hp.withdraw(amount);
 						if (rAccount instanceof HyperPlayer) {

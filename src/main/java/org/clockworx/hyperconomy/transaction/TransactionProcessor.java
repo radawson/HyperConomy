@@ -223,11 +223,14 @@ public class TransactionProcessor {
 				response.addFailed(L.f(L.get("ONLY_ROOM_TO_BUY"), space, tradeObject.getDisplayName()), tradeObject);
 				return;
 			}
+			if (!trader.withdrawPurchase(price + tax)) {
+				response.addFailed(L.get("INSUFFICIENT_FUNDS"), tradeObject);
+				return;
+			}
 			receiveInventory.add(amount, tradeObject.getItem());
 			if (!tradeObject.isStatic() || !hc.getConf().getBoolean("shop.unlimited-stock-for-static-items") || tradeObject.isShopObject()) {
 				tradeObject.setStock(tradeObject.getStock() - amount);
 			}
-			trader.withdrawPurchase(price + tax);
 			hc.getCurrencyManager().depositAccountSale(tradePartner, price);
 			taxAccount.deposit(tax);
 			resetBalanceIfUnlimited();
@@ -254,11 +257,14 @@ public class TransactionProcessor {
 				response.addFailed(L.get("INSUFFICIENT_FUNDS"), tradeObject);
 				return;
 			}
+			if (!trader.withdrawPurchase(price + tax)) {
+				response.addFailed(L.get("INSUFFICIENT_FUNDS"), tradeObject);
+				return;
+			}
 			tradeObject.add(amount, trader);
 			if (!tradeObject.isStatic() || !hc.getConf().getBoolean("shop.unlimited-stock-for-static-items") || tradeObject.isShopObject()) {
 				tradeObject.setStock(tradeObject.getStock() - amount);
 			}
-			trader.withdrawPurchase(price + tax);
 			hc.getCurrencyManager().depositAccountSale(tradePartner, price);
 			taxAccount.deposit(tax);
 			resetBalanceIfUnlimited();
@@ -305,8 +311,11 @@ public class TransactionProcessor {
 				response.addFailed(L.get("INSUFFICIENT_FUNDS"), tradeObject);
 				return;
 			}
+			if (!trader.withdrawPurchase(price + tax)) {
+				response.addFailed(L.get("INSUFFICIENT_FUNDS"), tradeObject);
+				return;
+			}
 			tradeObject.setStock(tradeObject.getStock() - amount);
-			trader.withdrawPurchase(price + tax);
 			hc.getCurrencyManager().depositAccountSale(tradePartner, price);
 			taxAccount.deposit(tax);
 			resetBalanceIfUnlimited();
@@ -427,9 +436,14 @@ public class TransactionProcessor {
 			if (!tradeObject.isStatic() || !hc.getConf().getBoolean("shop.unlimited-stock-for-static-items") || tradeObject.isShopObject()) {
 				tradeObject.setStock(shopstock + amountRemoved);
 			}
+			if (!hc.getCurrencyManager().withdrawAccountPurchase(tradePartner, price)) {
+				giveInventory.add((int) amountRemoved, tradeObject.getItem());
+				tradeObject.setStock(shopstock);
+				response.addFailed(L.f(L.get("PLAYER_DOESNT_HAVE_ENOUGH_MONEY"), tradePartner.getName()), tradeObject);
+				return;
+			}
 			trader.depositSale(price - tax);
 			taxAccount.deposit(tax);
-			hc.getCurrencyManager().withdrawAccountPurchase(tradePartner, price);
 			resetBalanceIfUnlimited();
 			tradeObject.checkInitiationStatus();
 			response.addSuccess(L.f(L.get("SELL_MESSAGE"), amount, price, name, tax), price - tax, tradeObject);
@@ -459,13 +473,16 @@ public class TransactionProcessor {
 				response.addFailed(L.f(L.get("PLAYER_DOESNT_HAVE_ENOUGH_MONEY"), tradePartner.getName()), tradeObject);
 				return;
 			}
+			if (!hc.getCurrencyManager().withdrawAccountPurchase(tradePartner, price)) {
+				response.addFailed(L.f(L.get("PLAYER_DOESNT_HAVE_ENOUGH_MONEY"), tradePartner.getName()), tradeObject);
+				return;
+			}
 			tradeObject.remove(amount, trader);
 			if (!tradeObject.isStatic() || !hc.getConf().getBoolean("shop.unlimited-stock-for-static-items") || tradeObject.isShopObject()) {
 				tradeObject.setStock(amount + tradeObject.getStock());
 			}
 			trader.depositSale(price - tax);
 			taxAccount.deposit(tax);
-			hc.getCurrencyManager().withdrawAccountPurchase(tradePartner, price);
 			resetBalanceIfUnlimited();
 			tradeObject.checkInitiationStatus();
 			response.addSuccess(L.f(L.get("SELL_MESSAGE"), amount, price, tradeObject.getDisplayName(), tax), price - tax, tradeObject);
@@ -507,6 +524,10 @@ public class TransactionProcessor {
 				response.addFailed(L.f(L.get("PLAYER_DOESNT_HAVE_ENOUGH_MONEY"), tradePartner.getName()), tradeObject);
 				return;
 			}
+			if (!hc.getCurrencyManager().withdrawAccountPurchase(tradePartner, price)) {
+				response.addFailed(L.f(L.get("PLAYER_DOESNT_HAVE_ENOUGH_MONEY"), tradePartner.getName()), tradeObject);
+				return;
+			}
 			double shopstock = tradeObject.getStock();
 			double amountRemoved = heldItem.removeEnchantment(tradeObject.getEnchantment());
 			if (heldItem.getMaterial().equalsIgnoreCase("ENCHANTED_BOOK") && !heldItem.hasEnchantments()) {
@@ -517,7 +538,6 @@ public class TransactionProcessor {
 			tradeObject.setStock(shopstock + amountRemoved);
 			trader.depositSale(price - tax);
 			taxAccount.deposit(tax);
-			hc.getCurrencyManager().withdrawAccountPurchase(tradePartner, price);
 			resetBalanceIfUnlimited();
 			tradeObject.checkInitiationStatus();
 			response.addSuccess(L.f(L.get("ENCHANTMENT_SELL_MESSAGE"), 1, price, tradeObject.getDisplayName(), tax), price - tax, tradeObject);
@@ -573,7 +593,10 @@ public class TransactionProcessor {
 			*/
 			//trader.getInventory().add(amount, tradeObject.getItem());
 			//giveInventory.remove(amount, tradeObject.getItem());
-			trader.withdrawPurchase(price);
+			if (!trader.withdrawPurchase(price)) {
+				response.addFailed(L.get("INSUFFICIENT_FUNDS"), tradeObject);
+				return;
+			}
 			hc.getCurrencyManager().depositAccountSale(tradePartner, price);
 			response.addSuccess(L.f(L.get("PURCHASE_CHEST_MESSAGE"), amount, price, tradeObject.getDisplayName(), tradePartner.getName()), price, tradeObject);
 			response.setSuccessful();
@@ -617,8 +640,11 @@ public class TransactionProcessor {
 			}
 			//trader.getInventory().remove(amount, tradeObject.getItem());
 			//receiveInventory.add(amount, tradeObject.getItem());
+			if (!hc.getCurrencyManager().withdrawAccountPurchase(tradePartner, price)) {
+				response.addFailed(L.f(L.get("PLAYER_DOESNT_HAVE_ENOUGH_MONEY"), tradePartner.getName()), tradeObject);
+				return;
+			}
 			trader.depositSale(price);
-			hc.getCurrencyManager().withdrawAccountPurchase(tradePartner, price);
 			response.addSuccess(L.f(L.get("SELL_CHEST_MESSAGE"), amount, price, tradeObject.getDisplayName(), tradePartner.getName()), price, tradeObject);
 			response.setSuccessful();
 			log.writeSQLLog(trader.getName(), "sale", tradeObject.getDisplayName(), (double) amount, price, 0.0, tradePartner.getName(), "chestshop");

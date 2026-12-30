@@ -71,7 +71,7 @@ public class BukkitItemCurrency {
 		PlayerInventory inventory = player.getInventory();
 		ItemStack[] slots = allSlots(inventory);
 		CoinSlot[] wallet = toWallet(slots);
-		WalletResult result = PhysicalWallet.withdraw(wallet, amount, new int[] {settings.getUnitValue()}, 64);
+		WalletResult result = PhysicalWallet.withdraw(wallet, amount, new int[] {settings.getUnitValue()}, maxStackSize());
 		if (!result.isSuccess()) {
 			return result;
 		}
@@ -88,10 +88,10 @@ public class BukkitItemCurrency {
 		PlayerInventory inventory = player.getInventory();
 		ItemStack[] slots = allSlots(inventory);
 		CoinSlot[] wallet = toWallet(slots);
-		WalletResult result = PhysicalWallet.deposit(wallet, amount, new int[] {settings.getUnitValue()}, 64);
+		WalletResult result = PhysicalWallet.deposit(wallet, amount, new int[] {settings.getUnitValue()}, maxStackSize());
 		applyWallet(inventory, slots, wallet);
 		if (result.getOverflow() > 0) {
-			drop(player, result.getOverflow());
+			drop(player, result.getOverflow() / Math.max(1, settings.getUnitValue()));
 		}
 		player.updateInventory();
 		return result;
@@ -117,7 +117,7 @@ public class BukkitItemCurrency {
 		if (amount <= 0) {
 			return null;
 		}
-		int size = Math.min(64, amount);
+		int size = Math.min(maxStackSize(), amount);
 		if (useCotrHook()) {
 			ItemStack hooked = cotrCreate(size);
 			if (hooked != null) {
@@ -262,9 +262,9 @@ public class BukkitItemCurrency {
 		for (int i = 0; i < slots.length; i++) {
 			ItemStack stack = slots[i];
 			if (stack == null || stack.getType() == Material.AIR || stack.getAmount() <= 0) {
-				wallet[i] = CoinSlot.empty(64);
+				wallet[i] = CoinSlot.empty(maxStackSize());
 			} else if (isCurrency(stack)) {
-				wallet[i] = CoinSlot.currency(stack.getAmount(), settings.getUnitValue(), 64);
+				wallet[i] = CoinSlot.currency(stack.getAmount(), settings.getUnitValue(), Math.max(stack.getMaxStackSize(), 1));
 			} else {
 				wallet[i] = CoinSlot.occupied();
 			}
@@ -306,8 +306,9 @@ public class BukkitItemCurrency {
 
 	private void drop(Player player, int amount) {
 		int remaining = amount;
+		int stackLimit = maxStackSize();
 		while (remaining > 0) {
-			int size = Math.min(64, remaining);
+			int size = Math.min(stackLimit, remaining);
 			ItemStack stack = createStack(size);
 			if (stack != null) {
 				player.getWorld().dropItemNaturally(player.getLocation(), stack);
@@ -315,6 +316,14 @@ public class BukkitItemCurrency {
 			remaining -= size;
 		}
 		player.sendMessage("Inventory full: " + amount + " currency dropped at your feet.");
+	}
+
+	private int maxStackSize() {
+		ItemStack sample = createTemplate(1);
+		if (sample != null) {
+			return Math.max(1, sample.getMaxStackSize());
+		}
+		return 64;
 	}
 
 	private Player bukkitPlayer(HyperPlayer hp) {
@@ -374,7 +383,7 @@ public class BukkitItemCurrency {
 		List<ItemStack> stacks = new ArrayList<ItemStack>();
 		int remaining = amount;
 		while (remaining > 0) {
-			int size = Math.min(64, remaining);
+			int size = Math.min(maxStackSize(), remaining);
 			stacks.add(createStack(size));
 			remaining -= size;
 		}

@@ -36,11 +36,6 @@ public class Hcgive extends BaseCommand implements HyperCommand{
 					data.addResponse(L.get("CANNOT_PAY_NEGATIVE"));
 					return data;
 				}
-				if (hc.getCurrencyManager() != null && hc.getCurrencyManager().isItemBased()
-						&& !recipient.isOnline() && !hc.getCurrencyManager().isPerCityBanks()) {
-					data.addResponse("That player must be online to receive item currency.");
-					return data;
-				}
 				recipient.deposit(amount);
 				MessageBuilder mb = new MessageBuilder(hc, "MONEY_RECEIVED");
 				mb.setAmount(amount);

@@ -160,7 +160,7 @@ public class HyperPlayer implements HyperAccount {
 			if (hc.getCurrencyManager().usesPhysicalWallet(this)) {
 				return hc.getCurrencyManager().walletBalance(this);
 			}
-			return 0;
+			return balance;
 		}
 		if (hc.getMC().useExternalEconomy()) {
 			checkExternalAccount();
@@ -366,6 +366,9 @@ public class HyperPlayer implements HyperAccount {
 			double moneyfloor = hc.getConf().getDouble("tax.dynamic.money-floor");
 			double moneycap = hc.getConf().getDouble("tax.dynamic.money-cap");
 			double cbal = getBalance();
+			if (hc.getCurrencyManager() != null && hc.getCurrencyManager().isPerCityBanks()) {
+				cbal += hc.getCurrencyManager().cityBankBalance(this);
+			}
 			double maxtaxrate = hc.getConf().getDouble("tax.dynamic.max-tax-percent") / 100.0;
 			if (cbal >= moneycap) {
 				salestax = price * maxtaxrate;
@@ -442,6 +445,8 @@ public class HyperPlayer implements HyperAccount {
 				if (balance > 0) {
 					hc.getCurrencyManager().depositWallet(this, balance);
 				}
+			} else {
+				setInternalBalance(balance);
 			}
 			hc.getLog().writeAuditLog(name, "setbalance", balance, "item");
 			return;

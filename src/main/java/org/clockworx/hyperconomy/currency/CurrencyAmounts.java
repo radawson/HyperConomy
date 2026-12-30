@@ -19,15 +19,28 @@ public final class CurrencyAmounts {
 	 * @return whole coin amount, never negative
 	 */
 	public static int toWholeCoins(double amount) {
+		return toWholeCoins(amount, 1);
+	}
+
+	/**
+	 * Converts a HyperConomy money amount into a payable currency value that is
+	 * a multiple of {@code unitValue}.
+	 *
+	 * @param amount decimal price or payment
+	 * @param unitValue value of one currency item
+	 * @return payable value, never negative
+	 */
+	public static int toWholeCoins(double amount, int unitValue) {
+		int unit = unitValue <= 0 ? 1 : unitValue;
 		if (amount <= 0) {
 			return 0;
 		}
-		long rounded = Math.round(amount);
+		long rounded = Math.round(amount / (double) unit) * (long) unit;
 		if (rounded <= 0) {
-			return 1;
+			return unit;
 		}
 		if (rounded > Integer.MAX_VALUE) {
-			return Integer.MAX_VALUE;
+			return Integer.MAX_VALUE - (Integer.MAX_VALUE % unit);
 		}
 		return (int) rounded;
 	}

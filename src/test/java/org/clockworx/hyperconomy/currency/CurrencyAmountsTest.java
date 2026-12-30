@@ -16,4 +16,11 @@ public class CurrencyAmountsTest {
 		assertEquals(10, CurrencyAmounts.toWholeCoins(10.4));
 		assertEquals(11, CurrencyAmounts.toWholeCoins(10.5));
 	}
+
+	@Test
+	public void roundsToAMultipleOfItemValue() {
+		assertEquals(5, CurrencyAmounts.toWholeCoins(0.4, 5));
+		assertEquals(5, CurrencyAmounts.toWholeCoins(7, 5));
+		assertEquals(10, CurrencyAmounts.toWholeCoins(8, 5));
+	}
 }
