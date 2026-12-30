@@ -276,7 +276,7 @@ Manage economies (admin only).
 - `/hceconomy create <name>` - Create new economy
 - `/hceconomy list` - List all economies
 - `/hceconomy delete <name>` - Delete economy
-- `/hceconomy where` - Show the resolved economy, source, and location details
+- `/hceconomy where` - Show the resolved economy, source, pin status, and location details
 
 **Permission:** `hyperconomy.admin`
 

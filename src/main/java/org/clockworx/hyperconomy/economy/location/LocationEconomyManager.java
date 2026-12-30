@@ -2,7 +2,6 @@ package org.clockworx.hyperconomy.economy.location;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.bukkit.Bukkit;
@@ -11,6 +10,7 @@ import org.bukkit.plugin.Plugin;
 import org.clockworx.hyperconomy.HyperConomy;
 import org.clockworx.hyperconomy.account.HyperPlayer;
 import org.clockworx.hyperconomy.minecraft.HLocation;
+import org.clockworx.hyperconomy.shop.GlobalShop;
 import org.clockworx.hyperconomy.shop.Shop;
 
 /**
@@ -28,7 +28,8 @@ public class LocationEconomyManager {
 	private LocationEconomySettings settings;
 	private RegionLookup regionLookup;
 	private VillageLookup villageLookup;
-	private final Set<String> pendingCreates = ConcurrentHashMap.newKeySet();
+	private final ConcurrentHashMap<String, Long> pendingCreates = new ConcurrentHashMap<String, Long>();
+	private static final long CREATE_RETRY_MS = 30_000L;
 	private final ConcurrentHashMap<String, LocationEconomyMatch> lastMatches = new ConcurrentHashMap<String, LocationEconomyMatch>();
 
 	/**
@@ -48,6 +49,7 @@ public class LocationEconomyManager {
 		settings = LocationEconomyConfig.load(hc);
 		regionLookup = null;
 		villageLookup = null;
+		pendingCreates.clear();
 		if (settings.isEnabled() && settings.isWorldGuard()) {
 			Plugin worldGuard = Bukkit.getPluginManager().getPlugin("WorldGuard");
 			if (worldGuard != null && worldGuard.isEnabled()) {
@@ -58,8 +60,15 @@ public class LocationEconomyManager {
 		if (settings.isEnabled() && settings.isVillages()) {
 			Plugin villages = Bukkit.getPluginManager().getPlugin("Villages");
 			if (villages != null && villages.isEnabled()) {
-				villageLookup = new VillagesServiceLookup();
-				hc.getMC().logInfo("[HyperConomy] Location economies: Villages hook enabled.");
+				try {
+					Class.forName("org.clockworx.villages.api.VillagesAPI", false,
+							villages.getClass().getClassLoader());
+					villageLookup = new VillagesServiceLookup();
+					hc.getMC().logInfo("[HyperConomy] Location economies: Villages hook enabled.");
+				} catch (Throwable missingApi) {
+					hc.getMC().logInfo("[HyperConomy] Villages is installed but VillagesAPI is missing. "
+							+ "Village location economies are skipped until Villages is updated.");
+				}
 			}
 		}
 		if (settings.isEnabled()) {
@@ -122,7 +131,7 @@ public class LocationEconomyManager {
 		String shopEconomy = null;
 		if (hc.getHyperShopManager() != null) {
 			Shop shop = hc.getHyperShopManager().getShop(hp);
-			if (shop != null) {
+			if (shop != null && !(shop instanceof GlobalShop)) {
 				shopEconomy = shop.getEconomy();
 			}
 		}
@@ -140,7 +149,10 @@ public class LocationEconomyManager {
 		LocationEconomyQuery query = new LocationEconomyQuery(hp.getEconomy(), shopEconomy, regions, villageName,
 				worldName, hp.getEconomyOverride());
 		LocationEconomyMatch match = LocationEconomyResolver.resolve(query, settings);
-		String economy = ensureEconomy(match.getEconomy());
+		if (!isEnabled()) {
+			return match;
+		}
+		String economy = ensureEconomy(match.getEconomy(), hp.getEconomy());
 		if (economy != null && !economy.equals(match.getEconomy())) {
 			return new LocationEconomyMatch(economy, match.getSource(), match.getDetail());
 		}
@@ -189,7 +201,7 @@ public class LocationEconomyManager {
 		}
 		String mapped = settings.getWorldEconomies().get(worldName);
 		String economy = mapped != null ? mapped : LocationEconomyResolver.applyWorldPattern(settings.getWorldNamePattern(), worldName);
-		ensureEconomy(economy);
+		ensureEconomy(economy, null);
 	}
 
 	private void ensureLoadedWorldEconomies() {
@@ -206,19 +218,40 @@ public class LocationEconomyManager {
 
 	/**
 	 * Returns an existing economy name, creating it from the template when configured.
-	 * Until creation finishes, the template economy is used.
+	 * Until creation finishes, {@code fallback} is returned so banks are not written
+	 * against the template economy.
 	 *
 	 * @param economy desired economy name
 	 * @return usable economy name
 	 */
 	public String ensureEconomy(String economy) {
-		if (economy == null || economy.isBlank() || hc.getDataManager() == null) {
-			return settings == null ? "default" : settings.getTemplate();
+		return ensureEconomy(economy, null);
+	}
+
+	/**
+	 * Returns an existing economy name, creating it from the template when configured.
+	 *
+	 * @param economy desired economy name
+	 * @param fallback economy to keep until creation finishes, or {@code null}
+	 * @return usable economy name
+	 */
+	public String ensureEconomy(String economy, String fallback) {
+		if (!isEnabled()) {
+			return economy;
 		}
+		if (economy == null || economy.isBlank() || hc.getDataManager() == null) {
+			return fallbackOrTemplate(fallback);
+		}
+		String key = economy.toLowerCase();
 		if (hc.getDataManager().economyExists(economy)) {
+			pendingCreates.remove(key);
 			return hc.getDataManager().getEconomy(economy).getName();
 		}
-		if (settings != null && settings.isAutoCreate() && pendingCreates.add(economy.toLowerCase())) {
+		long now = System.currentTimeMillis();
+		Long started = pendingCreates.get(key);
+		boolean retry = started == null || now - started >= CREATE_RETRY_MS;
+		if (settings != null && settings.isAutoCreate() && retry) {
+			pendingCreates.put(key, now);
 			String template = settings.getTemplate();
 			if (!hc.getDataManager().economyExists(template)) {
 				template = "default";
@@ -227,10 +260,19 @@ public class LocationEconomyManager {
 			hc.getDataManager().createNewEconomy(economy, template, false);
 		}
 		if (hc.getDataManager().economyExists(economy)) {
-			pendingCreates.remove(economy.toLowerCase());
+			pendingCreates.remove(key);
 			return hc.getDataManager().getEconomy(economy).getName();
 		}
-		if (settings != null && hc.getDataManager().economyExists(settings.getTemplate())) {
+		return fallbackOrTemplate(fallback);
+	}
+
+	private String fallbackOrTemplate(String fallback) {
+		if (fallback != null && !fallback.isBlank() && hc.getDataManager() != null
+				&& hc.getDataManager().economyExists(fallback)) {
+			return fallback;
+		}
+		if (settings != null && hc.getDataManager() != null
+				&& hc.getDataManager().economyExists(settings.getTemplate())) {
 			return settings.getTemplate();
 		}
 		return "default";

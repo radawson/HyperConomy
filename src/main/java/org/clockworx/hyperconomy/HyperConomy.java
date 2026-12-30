@@ -166,8 +166,12 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 				hcweb = new HyperConomy_Web(this);
 				registerCommands();
 				if (locationEconomyManager != null) {
-					locationEconomyManager.reload();
-					locationEconomyManager.updateOnlinePlayers();
+					try {
+						locationEconomyManager.reload();
+						locationEconomyManager.updateOnlinePlayers();
+					} catch (Throwable locationError) {
+						getMC().logSevere("[HyperConomy] Location economy reload failed: " + locationError.getMessage());
+					}
 				}
 				loaded.set(true);;
 				hl.setLoadLock(false);

@@ -32,6 +32,7 @@ public class LocationEconomyResolverTest {
 		LocationEconomyMatch match = LocationEconomyResolver.resolve(query, enabledSettings());
 		assertEquals("Pinned", match.getEconomy());
 		assertEquals(LocationEconomySource.SET, match.getSource());
+		assertEquals("Pinned", match.getDetail());
 	}
 
 	@Test
@@ -199,6 +200,22 @@ public class LocationEconomyResolverTest {
 		LocationEconomyMatch match = LocationEconomyResolver.resolve(query, enabledSettings());
 		assertEquals("a1b2c3d4-e5f6-7890-abcd-ef1234567890", match.getEconomy());
 		assertEquals(LocationEconomySource.VILLAGE, match.getSource());
+	}
+
+	@Test
+	public void unnamedVillagesAreIgnoredWhenLookupReturnsNull() {
+		LocationEconomyQuery query = new LocationEconomyQuery("sticky", null, List.of(),
+				null, "world");
+		LocationEconomyMatch match = LocationEconomyResolver.resolve(query, enabledSettings());
+		assertEquals("world:world", match.getEconomy());
+		assertEquals(LocationEconomySource.WORLD, match.getSource());
+	}
+
+	@Test
+	public void defaultWorldPatternIsWorldPrefixed() {
+		assertEquals("world:{world}", LocationEconomySettings.DEFAULT_WORLD_NAME_PATTERN);
+		assertEquals("world:world_nether",
+				LocationEconomyResolver.applyWorldPattern(LocationEconomySettings.DEFAULT_WORLD_NAME_PATTERN, "world_nether"));
 	}
 
 	@Test

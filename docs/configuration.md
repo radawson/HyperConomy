@@ -178,7 +178,7 @@ economy:
 - **worldguard / villages**: Toggle each optional provider.
 - **auto-create**: Create a missing economy from `template` the first time it is needed.
 - **template**: Source economy for auto-created economies. Default `default`.
-- **world-name-pattern**: `{world}` is replaced with the Minecraft world name. Default `world:{world}` keeps each world's economy distinct from city names.
+- **world-name-pattern**: `{world}` is replaced with the Minecraft world name. Default `world:{world}` so the overworld economy is `world:world` rather than `world`. A bare `{world}` would collide with a city, shop, or other economy already named `world`. The pattern stays configurable, and `world-economies` still overrides it.
 - **unmapped-regions**: `true` lets an unmapped WorldGuard region switch economy using the region id. `false` counts only regions listed in `region-economies`.
 - **worlds.&lt;world&gt;.unmapped-regions**: Per-world override of `unmapped-regions`.
 - **unnamed-villages**: `false` ignores villages that have no name. `true` uses the village UUID as the economy key.
@@ -216,7 +216,7 @@ economy:
       world_nether: world:world_nether
 ```
 
-WorldGuard and Villages are soft dependencies. Villages detection uses `org.clockworx.villages.api.VillagesAPI` registered with Bukkit's ServicesManager. `/hcbalance` and `/hceconomy where` show the resolved economy.
+WorldGuard and Villages are soft dependencies. Villages detection uses `org.clockworx.villages.api.VillagesAPI` registered with Bukkit's ServicesManager. `/hcbalance` and `/hceconomy where` show the resolved economy. `/hceconomy where` also shows whether a `/seteconomy` pin is active.
 
 ## Database Settings
 

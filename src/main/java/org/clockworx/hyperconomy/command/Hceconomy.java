@@ -38,7 +38,13 @@ public class Hceconomy extends BaseCommand implements HyperCommand {
 				data.addResponse("Detail: " + match.getDetail());
 			}
 			data.addResponse("Location mode: " + (hc.getLocationEconomyManager().isEnabled() ? "enabled" : "disabled"));
-			data.addResponse("World: " + hp.getWorld());
+			if (hp.hasEconomyOverride()) {
+				data.addResponse("Pin: " + hp.getEconomyOverride());
+			} else {
+				data.addResponse("Pin: none");
+			}
+			org.clockworx.hyperconomy.minecraft.HLocation live = hp.getLocation();
+			data.addResponse("World: " + (live == null ? hp.getWorld() : live.getWorld()));
 			return data;
 		} else if (args[0].equalsIgnoreCase("create") || args[0].equalsIgnoreCase("c")) {
 			try {

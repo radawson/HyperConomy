@@ -36,4 +36,17 @@ public interface VillagesAPI {
 	default String getVillageNameAt(String worldName, int x, int y, int z, boolean includeUnnamed) {
 		return getVillageNameAt(worldName, x, y, z);
 	}
+
+	/**
+	 * Returns the village UUID and name containing the block, or {@code null}.
+	 *
+	 * @param worldName world name
+	 * @param x block X
+	 * @param y block Y
+	 * @param z block Z
+	 * @return village identity, or {@code null}
+	 */
+	default VillagePresence getVillageAt(String worldName, int x, int y, int z) {
+		return null;
+	}
 }

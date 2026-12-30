@@ -27,6 +27,21 @@ public final class VillagesServiceLookup implements VillageLookup {
 			return null;
 		}
 		try {
+			org.clockworx.villages.api.VillagePresence presence =
+					registration.getProvider().getVillageAt(worldName, x, y, z);
+			if (presence != null) {
+				if (presence.hasName()) {
+					return presence.getName();
+				}
+				if (includeUnnamed && presence.getId() != null) {
+					return presence.getId().toString();
+				}
+				return null;
+			}
+		} catch (Throwable ignored) {
+			// Older Villages builds may not provide getVillageAt.
+		}
+		try {
 			return registration.getProvider().getVillageNameAt(worldName, x, y, z, includeUnnamed);
 		} catch (Throwable ignored) {
 			try {

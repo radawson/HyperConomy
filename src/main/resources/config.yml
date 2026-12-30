@@ -52,7 +52,9 @@ economy:
     villages: true
     auto-create: true
     template: default
-    # world:{world} keeps each Minecraft world's economy distinct from city names.
+    # Default world:{world} so the overworld economy is world:world, not world.
+    # A bare {world} would collide with a city or other economy named world.
+    # world-economies still overrides this pattern.
     world-name-pattern: "world:{world}"
     # true: unmapped WorldGuard regions use the region id as the economy.
     # false: only regions listed in region-economies switch economy.
