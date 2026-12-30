@@ -233,7 +233,7 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 	 * so console commands are not left on the "still loading" reply.
 	 */
 	private void finishLoad() {
-		if (loaded.get()) {
+		if (loaded.get() || !enabled.get()) {
 			return;
 		}
 		try {

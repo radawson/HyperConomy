@@ -5,15 +5,19 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
+import org.clockworx.hyperconomy.HyperConomy;
 import org.clockworx.hyperconomy.account.AccountNames;
 import org.clockworx.hyperconomy.command.HyperCommand;
 import org.clockworx.hyperconomy.event.DataLoadEvent.DataLoadType;
+import org.clockworx.hyperconomy.util.DefaultConnector;
 import org.clockworx.hyperconomy.util.LoadGuard;
 import org.junit.jupiter.api.Test;
 
@@ -95,6 +99,38 @@ public class StartupLoadSequenceTest {
 			throw new RuntimeException("chest shop boom");
 		}, () -> steps.add("CHEST_SHOPS"));
 		assertEquals(List.of("CHEST_SHOPS"), steps);
+	}
+
+	@Test
+	public void schedulerFallbackFiresOnlyWhileEnabled() throws Exception {
+		RejectingConnector connector = new RejectingConnector();
+		HyperConomy hc = connector.getHC();
+		HyperEventHandler handler = new HyperEventHandler(hc);
+		List<String> seen = new ArrayList<String>();
+		handler.registerListener(event -> seen.add("fired"));
+
+		handler.fireEventFromAsyncThread(new DataLoadEvent(DataLoadType.COMPLETE));
+		assertTrue(seen.isEmpty());
+
+		setEnabled(hc, true);
+		handler.fireEventFromAsyncThread(new DataLoadEvent(DataLoadType.COMPLETE));
+		assertEquals(List.of("fired"), seen);
+	}
+
+	private static void setEnabled(HyperConomy hc, boolean value) throws Exception {
+		Field enabled = HyperConomy.class.getDeclaredField("enabled");
+		enabled.setAccessible(true);
+		((AtomicBoolean) enabled.get(hc)).set(value);
+	}
+
+	/**
+	 * Connector whose scheduler always rejects tasks, matching plugin disable.
+	 */
+	private static final class RejectingConnector extends DefaultConnector {
+		@Override
+		public void runTask(Runnable r) {
+			throw new IllegalStateException("scheduler rejected");
+		}
 	}
 
 	/**

@@ -100,16 +100,12 @@ public class HyperShopManager implements HyperEventListener {
 			shops.put("GlobalShop", shop);
 		}
 		fireShopsLoaded();
-		try {
-			stopShopCheck();
-			startShopCheck();
-		} catch (Throwable shopCheckError) {
-			LoadGuard.log(hc, "start shop check", shopCheckError);
-		}
 	}
 
 	/**
-	 * Marks shops loaded and advances the startup chain to {@code SHOP}.
+	 * Marks shops loaded, advances the startup chain to {@code SHOP}, and starts
+	 * the shop-check task. Recovery after a failed shop load uses this path so
+	 * periodic shop and location updates still run.
 	 */
 	private void fireShopsLoaded() {
 		if (shopsLoaded) {
@@ -118,6 +114,12 @@ public class HyperShopManager implements HyperEventListener {
 		shopsLoaded = true;
 		hc.getHyperEventHandler().fireEventFromAsyncThread(new DataLoadEvent(DataLoadType.SHOP));
 		hc.getDebugMode().ayncDebugConsoleMessage("Shops loaded.");
+		try {
+			stopShopCheck();
+			startShopCheck();
+		} catch (Throwable shopCheckError) {
+			LoadGuard.log(hc, "start shop check", shopCheckError);
+		}
 	}
 	
 	

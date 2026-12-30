@@ -89,7 +89,9 @@ public class HyperPlayerManager implements HyperEventListener {
 					hc.getMC().runTask(loadDefaultAccount);
 				} catch (Throwable scheduleError) {
 					LoadGuard.log(hc, "schedule default account", scheduleError);
-					loadDefaultAccount.run();
+					if (hc.enabled()) {
+						loadDefaultAccount.run();
+					}
 				}
 			}
 		} else if (event instanceof HPlayerJoinEvent) {
@@ -208,7 +210,9 @@ public class HyperPlayerManager implements HyperEventListener {
 		} catch (Throwable scheduleError) {
 			playerValidationScheduled = false;
 			LoadGuard.log(hc, "schedule player validation", scheduleError);
-			validatePlayers.run();
+			if (hc.enabled()) {
+				validatePlayers.run();
+			}
 		}
 	}
 

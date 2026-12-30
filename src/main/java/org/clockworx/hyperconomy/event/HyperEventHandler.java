@@ -39,7 +39,9 @@ public class HyperEventHandler {
 	
 	/**
 	 * Schedules {@code event} on the main thread. If the scheduler rejects the
-	 * task, the event is fired on the current thread so loading cannot stall.
+	 * task while HyperConomy is still enabled, the event is fired on the current
+	 * thread so loading cannot stall. After disable, the rejected event is
+	 * dropped so shutdown cannot complete load off the main thread.
 	 *
 	 * @param event event to fire
 	 */
@@ -48,7 +50,9 @@ public class HyperEventHandler {
 			hc.getMC().runTask(new EventFire(event));
 		} catch (Throwable scheduleError) {
 			LoadGuard.log(hc, "schedule event " + eventName(event), scheduleError);
-			fireEvent(event);
+			if (hc != null && hc.enabled()) {
+				fireEvent(event);
+			}
 		}
 	}
 	
