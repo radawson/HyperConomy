@@ -4,7 +4,7 @@ version: ${project.version}
 api-version: 1.21
 author: RegalOwl, ClockWorX
 website: https://github.com/radawson/HyperConomy
-softdepend: [Essentials, ServiceIO, CoinOfTheRealm]
+softdepend: [Essentials, ServiceIO, CoinOfTheRealm, WorldGuard, WorldEdit, Villages]
 commands:
    buy:
       description: Buys items.
@@ -119,7 +119,7 @@ commands:
       permission-message: You do not have permission.
       aliases: [se]
    hceconomy:
-      description: Manages economies.
+      description: Manages economies. Use /hceconomy where to show the resolved location economy.
       permission: hyperconomy.admin
       permission-message: You do not have permission.
       aliases: [he]

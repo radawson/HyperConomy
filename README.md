@@ -48,6 +48,7 @@ GitHub Actions runs this build on pushes to `master` and on pull requests, and u
 * **Multiple Economies**: Create unlimited separate economies for competing towns, kingdoms, factions, or groups
 * **Flexible Currency System**: Configurable item currency (`minecraft:gold_nugget`, `cotr:coin`, or any other item) or traditional balance-based economy
 * **Per-City Banks**: Optional per-player banks for each economy, with inventory money spendable in every city
+* **Location Economies**: Optional shop, WorldGuard, village, and per-world economy resolution that follows the player
 
 ### Trading & Commerce
 * **Player Trading**: Player-to-player, player-to-shop, and shop-to-player trading
@@ -125,7 +126,8 @@ When reporting bugs, please include:
 * **Vault**: Legacy economy API (still supported)
 * **Shopkeepers**: Enhanced shopkeeper integration
 * **Essentials**: Optional integration for economy features
-* **WorldGuard**: Region-based shop restrictions
+* **WorldGuard**: Region-based shop restrictions and optional city economies
+* **Villages**: Optional village economies through the VillagesAPI service
 * **Citizens**: NPC shopkeeper support via HyperMerchant
 
 ### Add-on Plugins

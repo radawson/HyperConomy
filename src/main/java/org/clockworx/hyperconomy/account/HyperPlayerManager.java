@@ -68,6 +68,9 @@ public class HyperPlayerManager implements HyperEventListener {
 				if (hc.getCurrencyManager() != null) {
 					hc.getCurrencyManager().settlePendingItemBalance(hp);
 				}
+				if (hc.getLocationEconomyManager() != null) {
+					hc.getLocationEconomyManager().apply(hp);
+				}
 				if (hp.getName().equalsIgnoreCase(config.getString("shop.default-server-shop-account"))) hc.getMC().kickPlayer(hevent.getHyperPlayer(), hc.getLanguageFile().get("CANT_USE_ACCOUNT"));
 			} catch (Exception e) {
 				hc.gSDL().getErrorWriter().writeError(e);

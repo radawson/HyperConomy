@@ -73,6 +73,7 @@ import org.clockworx.hyperconomy.multiserver.MultiServer;
 import org.clockworx.hyperconomy.shop.HyperShopManager;
 import org.clockworx.hyperconomy.timeeffects.TimeEffectsManager;
 import org.clockworx.hyperconomy.currency.CurrencyManager;
+import org.clockworx.hyperconomy.economy.location.LocationEconomyManager;
 import org.clockworx.hyperconomy.integration.ShopkeepersIntegration;
 import org.clockworx.hyperconomy.util.DebugMode;
 import org.clockworx.hyperconomy.util.History;
@@ -120,6 +121,7 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 	private transient RemoteGUIServer rgs;
 	private transient TimeEffectsManager tem;
 	private transient CurrencyManager currencyManager;
+	private transient LocationEconomyManager locationEconomyManager;
 	private transient ShopkeepersIntegration shopkeepersIntegration;
 	private transient HItemStack blankStack;
 	//private transient DisabledProtection dp;
@@ -163,6 +165,10 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 				tem = new TimeEffectsManager(this);
 				hcweb = new HyperConomy_Web(this);
 				registerCommands();
+				if (locationEconomyManager != null) {
+					locationEconomyManager.reload();
+					locationEconomyManager.updateOnlinePlayers();
+				}
 				loaded.set(true);;
 				hl.setLoadLock(false);
 				mc.setListenerState(false);
@@ -250,6 +256,7 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 		dMode = new DebugMode(this);
 		dMode.syncDebugConsoleMessage("HyperConomy loaded with Debug Mode enabled.  Configuration files created and loaded.");
 		currencyManager = new CurrencyManager(this);
+		locationEconomyManager = new LocationEconomyManager(this);
 		dm = new DataManager(this);
 		dm.initialize();
 		shopkeepersIntegration = new ShopkeepersIntegration(this);
@@ -457,6 +464,9 @@ public class HyperConomy implements HyperEventListener, SDLEventListener {
 	}
 	public CurrencyManager getCurrencyManager() {
 		return currencyManager;
+	}
+	public LocationEconomyManager getLocationEconomyManager() {
+		return locationEconomyManager;
 	}
 	
 	public ShopkeepersIntegration getShopkeepersIntegration() {

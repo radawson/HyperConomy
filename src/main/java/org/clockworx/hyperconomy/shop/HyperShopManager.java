@@ -144,6 +144,9 @@ public class HyperShopManager implements HyperEventListener {
 				for (Shop shop:shops.values()) {
 					shop.updatePlayerStatus();
 				}
+				if (hc.getLocationEconomyManager() != null) {
+					hc.getLocationEconomyManager().updateOnlinePlayers();
+				}
 		    }
 		}, shopinterval, shopinterval);
     }

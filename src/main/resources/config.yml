@@ -45,6 +45,18 @@ economy:
   per-city-banks: false
   purchase-source: inventory-then-bank
   sale-destination: inventory
+  location:
+    # false keeps the historical sticky /seteconomy behaviour.
+    enabled: false
+    worldguard: true
+    villages: true
+    auto-create: true
+    template: default
+    # {world} is replaced with the Minecraft world name. Example: world:{world}
+    world-name-pattern: "{world}"
+    region-economies: {}
+    village-economies: {}
+    world-economies: {}
 sql:
   use-mysql: false
   log-sql-statements: false

@@ -157,6 +157,9 @@ public class CurrencyManager {
 			if (shop != null && shop.getEconomy() != null) {
 				return shop.getEconomy();
 			}
+			if (hc.getLocationEconomyManager() != null && hc.getLocationEconomyManager().isEnabled()) {
+				return hc.getLocationEconomyManager().apply(hp).getEconomy();
+			}
 			if (hp.getEconomy() != null) {
 				return hp.getEconomy();
 			}
