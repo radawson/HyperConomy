@@ -43,12 +43,20 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
+import io.papermc.paper.command.brigadier.Commands;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+
 import org.clockworx.hyperconomy.HyperConomy;
 import org.clockworx.hyperconomy.InternalEconomy;
 import org.clockworx.hyperconomy.account.HyperPlayer;
 import org.clockworx.hyperconomy.api.HEconomyProvider;
 import org.clockworx.hyperconomy.api.MineCraftConnector;
 import org.clockworx.hyperconomy.api.ServerConnectionType;
+import org.clockworx.hyperconomy.bukkit.command.CommandDefinition;
+import org.clockworx.hyperconomy.bukkit.command.HyperConomyBasicCommand;
+import org.clockworx.hyperconomy.bukkit.command.PaperCommandRegistrar;
+import org.clockworx.hyperconomy.bukkit.command.PaperPermissionRegistrar;
+import org.clockworx.hyperconomy.bukkit.command.PluginYmlCatalog;
 import org.clockworx.hyperconomy.command.CommandData;
 import org.clockworx.hyperconomy.command.HyperCommand;
 import org.clockworx.hyperconomy.display.FrameShopHandler;
@@ -75,6 +83,7 @@ public class BukkitConnector extends JavaPlugin implements MineCraftConnector, L
 	private boolean useExternalEconomy;
 	private Economy serviceIOEconomy;
 	private HEconomyProvider economyProvider;
+	private PluginYmlCatalog commandCatalog;
 
 	
 	public BukkitConnector() {
@@ -97,10 +106,13 @@ public class BukkitConnector extends JavaPlugin implements MineCraftConnector, L
 	@Override
 	public void onLoad() {
 		if (hc == null) hc = new HyperConomy(this);
+		loadCommandCatalog();
+		PaperPermissionRegistrar.registerMissing(getServer().getPluginManager(), commandCatalog);
 		hc.load();
 	}
 	@Override
 	public void onEnable() {
+		registerPaperCommands();
 		hc.enable();
 	}
 	@Override
@@ -109,20 +121,71 @@ public class BukkitConnector extends JavaPlugin implements MineCraftConnector, L
 	}
 	@Override
 	public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
-		if (commands.containsKey(cmd.getName().toLowerCase())) {
-			HyperCommand hCommand = commands.get(cmd.getName().toLowerCase());
-			boolean isPlayer = false;
-			if (sender instanceof Player) {
-				isPlayer = true;
+		dispatchCatalogCommand(cmd.getName(), sender, args);
+		return true;
+	}
+
+	/**
+	 * Loads {@code plugin.yml} as the command catalog. Paper plugins ignore the
+	 * {@code commands:} section, so this file is the single source of truth for
+	 * labels, aliases, descriptions, and permission metadata.
+	 */
+	private void loadCommandCatalog() {
+		if (commandCatalog == null) {
+			commandCatalog = PluginYmlCatalog.loadFromClasspath(getClass().getClassLoader());
+		}
+	}
+
+	/**
+	 * Registers every catalog command with Paper's lifecycle command API.
+	 * {@code LifecycleEvents.COMMANDS} re-runs on reload, so handlers stay bound
+	 * without touching the CommandMap through reflection.
+	 */
+	private void registerPaperCommands() {
+		loadCommandCatalog();
+		PaperPermissionRegistrar.registerMissing(getServer().getPluginManager(), commandCatalog);
+		getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+			Commands registrar = event.registrar();
+			PaperCommandRegistrar.registerAll(commandCatalog, (label, description, aliases, command) -> {
+				registrar.register(label, description, aliases, (HyperConomyBasicCommand) command);
+			}, definition -> new HyperConomyBasicCommand(this, definition));
+		});
+	}
+
+	/**
+	 * Dispatches a catalog command to the existing {@link HyperCommand} handler.
+	 * The primary command name is used even when the sender typed an alias.
+	 *
+	 * @param label primary command name or alias
+	 * @param sender command sender
+	 * @param args command arguments
+	 */
+	public void dispatchCatalogCommand(String label, CommandSender sender, String[] args) {
+		loadCommandCatalog();
+		String commandName = commandCatalog.resolvePrimary(label);
+		if (commandName == null) {
+			commandName = label == null ? "" : label.toLowerCase();
+		}
+		CommandDefinition definition = commandCatalog.getCommand(commandName);
+		if (definition != null && definition.getPermission() != null
+				&& !sender.hasPermission(definition.getPermission())) {
+			String message = definition.getPermissionMessage();
+			if (message == null || message.isEmpty()) {
+				message = "You do not have permission.";
 			}
-			CommandData data = hCommand.onCommand(new CommandData(hc, sender, sender.getName(), isPlayer, cmd.getName(), args));
+			sender.sendMessage(common.applyColor(message));
+			return;
+		}
+		if (commands.containsKey(commandName)) {
+			HyperCommand hCommand = commands.get(commandName);
+			boolean isPlayer = sender instanceof Player;
+			CommandData data = hCommand.onCommand(new CommandData(hc, sender, sender.getName(), isPlayer, commandName, args));
 			for (String response: data.getResponse()) {
 				sender.sendMessage(common.applyColor(response));
 			}
 		} else {
-			hc.getDebugMode().syncDebugConsoleMessage("Command not found: " + cmd.getName());
+			hc.getDebugMode().syncDebugConsoleMessage("Command not found: " + commandName);
 		}
-		return true;
 	}
 	
 	

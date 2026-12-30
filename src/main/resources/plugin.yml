@@ -1,3 +1,9 @@
+# HyperConomy is a Paper plugin (paper-plugin.yml). Paper does not register
+# commands from this file for Paper plugins, so plugin.yml stays in the jar as
+# the command catalog: names, aliases, descriptions, usage, permissions, and
+# permission-messages. Runtime registration reads this file and binds each
+# command through LifecycleEvents.COMMANDS. Permissions are also declared in
+# paper-plugin.yml so Paper applies defaults and children at plugin load.
 name: HyperConomy
 main: org.clockworx.hyperconomy.bukkit.BukkitConnector
 version: ${project.version}
