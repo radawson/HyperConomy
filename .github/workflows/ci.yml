@@ -31,9 +31,15 @@ jobs:
           distribution: temurin
 
       - name: Checkout SimpleDataLib
-        # HyperConomy shades SimpleDataLib from the sibling checkout. The
-        # queued-write fix lives on SimpleDataLib `dev`.
-        run: git clone --depth 1 --branch dev https://github.com/radawson/SimpleDataLib.git ../SimpleDataLib
+        # HyperConomy shades SimpleDataLib from the sibling checkout. Prefer
+        # `dev` once the queued-write fix is merged. Until then, clone the
+        # matching SimpleDataLib fix branch so this build can compile.
+        run: |
+          git clone --depth 1 --branch dev https://github.com/radawson/SimpleDataLib.git ../SimpleDataLib
+          if ! grep -q 'flushPendingWrites' ../SimpleDataLib/src/main/java/regalowl/simpledatalib/sql/SQLWrite.java; then
+            rm -rf ../SimpleDataLib
+            git clone --depth 1 --branch cursor/fix-queued-sql-writes-4a95 https://github.com/radawson/SimpleDataLib.git ../SimpleDataLib
+          fi
 
       - name: Cache Gradle dependencies
         uses: actions/cache@v4
