@@ -84,6 +84,7 @@ public class BukkitConnector extends JavaPlugin implements MineCraftConnector, L
 	private Economy serviceIOEconomy;
 	private HEconomyProvider economyProvider;
 	private PluginYmlCatalog commandCatalog;
+	private boolean paperCommandsRegistered;
 
 	
 	public BukkitConnector() {
@@ -138,12 +139,17 @@ public class BukkitConnector extends JavaPlugin implements MineCraftConnector, L
 
 	/**
 	 * Registers every catalog command with Paper's lifecycle command API.
-	 * {@code LifecycleEvents.COMMANDS} re-runs on reload, so handlers stay bound
-	 * without touching the CommandMap through reflection.
+	 * The lifecycle handler is installed once: Paper keeps it across plugin
+	 * disable/enable and re-runs it when commands are rebuilt, so a second
+	 * {@code onEnable()} must not stack another handler.
 	 */
 	private void registerPaperCommands() {
 		loadCommandCatalog();
 		PaperPermissionRegistrar.registerMissing(getServer().getPluginManager(), commandCatalog);
+		if (paperCommandsRegistered) {
+			return;
+		}
+		paperCommandsRegistered = true;
 		getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
 			Commands registrar = event.registrar();
 			PaperCommandRegistrar.registerAll(commandCatalog, (label, description, aliases, command) -> {
