@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -73,11 +74,12 @@ public final class NpcPlayers {
 	}
 
 	/**
-	 * Looks up an online entity by name and applies NPC rules, including the
-	 * configured ignore lists.
+	 * Looks up an NPC by exact name. Prefix matches from {@code Bukkit.getPlayer}
+	 * are not used, so a real player is never classified from an NPC whose name
+	 * merely starts with that player's name.
 	 *
 	 * @param name player or NPC name
-	 * @return {@code true} when an account must not be created or used as a player
+	 * @return {@code true} when a new account must not be created for this name
 	 */
 	public static boolean isNpcName(String name) {
 		if (name == null || name.isBlank()) {
@@ -87,11 +89,14 @@ public final class NpcPlayers {
 			return true;
 		}
 		try {
-			Player player = Bukkit.getPlayerExact(name);
-			if (player == null) {
-				player = Bukkit.getPlayer(name);
+			Player exact = Bukkit.getPlayerExact(name);
+			if (exact != null && isNpc(exact)) {
+				return true;
 			}
-			return player != null && isNpc(player);
+			if (worldNpcName(name)) {
+				return true;
+			}
+			return citizensNpcName(name);
 		} catch (Throwable ignored) {
 			return false;
 		}
@@ -99,7 +104,7 @@ public final class NpcPlayers {
 
 	/**
 	 * @param uuid player or NPC UUID
-	 * @return {@code true} when an account must not be created or treated as a player
+	 * @return {@code true} when a new account must not be created for this UUID
 	 */
 	public static boolean isNpcUuid(UUID uuid) {
 		if (uuid == null) {
@@ -110,22 +115,76 @@ public final class NpcPlayers {
 		}
 		try {
 			Player player = Bukkit.getPlayer(uuid);
-			return player != null && isNpc(player);
+			if (player != null && isNpc(player)) {
+				return true;
+			}
+			if (worldNpcUuid(uuid)) {
+				return true;
+			}
+			return citizensNpcUuid(uuid);
 		} catch (Throwable ignored) {
 			return false;
 		}
 	}
 
+	private static boolean worldNpcName(String name) {
+		for (World world : Bukkit.getWorlds()) {
+			if (world == null) {
+				continue;
+			}
+			for (Player player : world.getPlayers()) {
+				if (player != null && player.getName() != null && player.getName().equalsIgnoreCase(name) && isNpc(player)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private static boolean worldNpcUuid(UUID uuid) {
+		for (World world : Bukkit.getWorlds()) {
+			if (world == null) {
+				continue;
+			}
+			for (Player player : world.getPlayers()) {
+				if (player != null && uuid.equals(player.getUniqueId()) && isNpc(player)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	private static boolean citizensNpc(Entity entity) {
 		try {
-			Plugin citizens = Bukkit.getPluginManager().getPlugin("Citizens");
-			if (citizens == null || !citizens.isEnabled()) {
+			if (!citizensLoaded()) {
 				return false;
 			}
 			return CitizensNpcHook.isNpc(entity);
 		} catch (Throwable ignored) {
 			return false;
 		}
+	}
+
+	private static boolean citizensNpcName(String name) {
+		try {
+			return citizensLoaded() && CitizensNpcHook.matchesName(name);
+		} catch (Throwable ignored) {
+			return false;
+		}
+	}
+
+	private static boolean citizensNpcUuid(UUID uuid) {
+		try {
+			return citizensLoaded() && CitizensNpcHook.matchesUuid(uuid);
+		} catch (Throwable ignored) {
+			return false;
+		}
+	}
+
+	private static boolean citizensLoaded() {
+		Plugin citizens = Bukkit.getPluginManager().getPlugin("Citizens");
+		return citizens != null && citizens.isEnabled();
 	}
 
 	private static List<String> readList(HyperConomy hc, String path) {

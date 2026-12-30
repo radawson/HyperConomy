@@ -168,10 +168,11 @@ public class HyperPlayerManager implements HyperEventListener {
 	/**
 	 * @param player
 	 * @return The HyperPlayer with the specified name.  If the HyperPlayer doesn't exist it will be created.  This method should only return null if the given name is null.
+	 * Existing stored accounts are returned even when the name currently belongs to an NPC,
+	 * so leftover rows remain readable. New NPC accounts are not created.
 	 */
 	public HyperPlayer getHyperPlayer(String player) {
 		if (player == null || player.equals("")) {return null;}
-		if (isNpcIdentity(player, null)) {return null;}
 		String playerName = player.toLowerCase();
 		if (hyperPlayers.containsKey(playerName) && hyperPlayers.get(playerName) != null) {
 			return hyperPlayers.get(playerName);
@@ -181,7 +182,6 @@ public class HyperPlayerManager implements HyperEventListener {
 	}
 	public HyperPlayer getHyperPlayer(UUID uuid) {
 		if (uuid == null) {return null;}
-		if (isNpcIdentity(null, uuid)) {return null;}
 		if (uuidIndex.containsKey(uuid.toString())) {
 			String pName = uuidIndex.get(uuid.toString());
 			return hyperPlayers.get(pName.toLowerCase());
@@ -218,7 +218,6 @@ public class HyperPlayerManager implements HyperEventListener {
 
 	public HyperPlayer addPlayer(String player) {
 		if (player == null || player.equalsIgnoreCase("")) return null;
-		if (isNpcIdentity(player, null)) return null;
 		if (!playersLoaded) {
 			String trace = "";
 			for (StackTraceElement e:Thread.currentThread().getStackTrace()) {
@@ -229,6 +228,7 @@ public class HyperPlayerManager implements HyperEventListener {
 		}
 		String playerName = player.toLowerCase();
 		if (!hyperPlayers.containsKey(playerName)) {
+			if (isNpcIdentity(player, null)) return null;
 			//dm.getHyperBankManager().renameBanksWithThisName(playerName);
 			HyperPlayer newHp = new HyperPlayer(hc, player);
 			hyperPlayers.put(playerName, newHp);
@@ -239,6 +239,7 @@ public class HyperPlayerManager implements HyperEventListener {
 			if (hp != null) {
 				return hp;
 			} else {
+				if (isNpcIdentity(player, null)) return null;
 				HyperPlayer newHp = new HyperPlayer(hc, player);
 				hyperPlayers.put(playerName, newHp);
 				if (newHp.getUUIDString() != null) uuidIndex.put(newHp.getUUIDString(), playerName);

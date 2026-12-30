@@ -597,7 +597,7 @@ updater:
 
 ## NPC Settings
 
-Citizens NPCs are `Player` entities, but they are not real players. HyperConomy skips any entity with metadata `NPC`. When Citizens is loaded, it also calls `CitizensAPI.getNPCRegistry().isNPC(entity)` through a soft hook. NPCs never receive HyperConomy player accounts or location economies.
+Citizens NPCs are `Player` entities, but they are not real players. HyperConomy skips any entity with metadata `NPC`. When Citizens is loaded, it also calls `CitizensAPI.getNPCRegistry().isNPC(entity)` through a soft hook, and it matches Citizens registry names and UUIDs even after an NPC despawns. NPCs never receive new HyperConomy player accounts or location economies.
 
 Other NPC plugins that do not set `NPC` metadata can be listed here. Both lists default to empty.
 

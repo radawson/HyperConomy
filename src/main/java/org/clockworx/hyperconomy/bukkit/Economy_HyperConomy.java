@@ -97,7 +97,7 @@ public class Economy_HyperConomy implements Economy {
 	}
 	@Override
 	public boolean createPlayerAccount(OfflinePlayer player, String worldName) {
-		return createPlayerAccount(player.getName());
+		return createPlayerAccount(player);
 	}
 	
 	
