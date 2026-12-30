@@ -611,6 +611,11 @@ permissions:
 - Check permission plugin configuration
 - Use `/hc` to see available commands
 
+**Paper plugin registration:**
+- HyperConomy loads as a Paper plugin. Commands such as `/buy`, `/hceconomy`, and `/hcbank` are registered from `plugin.yml` at runtime.
+- If every HyperConomy command reports `Unknown or incomplete command`, the server is not running the Paper plugin build, or command registration failed during enable. Check the server log for HyperConomy errors.
+- Permission defaults such as `hyperconomy.use` (everyone) and `hyperconomy.bank` (not granted by default) come from `paper-plugin.yml`.
+
 **Check Shop Lock:**
 - If shops are locked, most commands won't work
 - Admins can unlock with `/lockshop`

@@ -4,7 +4,7 @@ HyperConomy
 HyperConomy is the all-in-one economy and shop plugin for Minecraft servers. It can be a simple chest or sign shop plugin, a Vault/ServiceIO compatible economy plugin, a region-based shop plugin with many configurable options, or even a complex system of economically competing towns and kingdoms. Any vanilla Minecraft item can be traded in HyperConomy and virtually any custom item can be added as well. Prices can be configured to change dynamically or they can be set as desired. HyperConomy has many features including item price linking, showcase-style item displays, and a flexible currency system.
 
 **Requirements:**
-- Paper/Spigot 1.21+ (Paper recommended)
+- Paper 1.21+ (Paper plugin; Spigot is not supported by this build)
 - Java 25
 - ServiceIO (for economy integration) or Vault (legacy)
 
@@ -78,6 +78,7 @@ GitHub Actions runs this build on pushes to `master` and on pull requests, and u
 * **Database Support**: MySQL, SQLite, and PostgreSQL support via Hibernate
 * **Configurable Table Prefix**: `sql.table-prefix` defaults to `hyperconomy_`, preserving existing table names
 * **Modern Architecture**: Built on Paper API with modern Java patterns
+* **Paper plugin commands**: `paper-plugin.yml` keeps HyperConomy a Paper plugin so Essentials, ServiceIO, CoinOfTheRealm, WorldGuard, WorldEdit, and Villages load first. Commands are registered at runtime from `plugin.yml` through Paper's lifecycle command API. Permissions and defaults are declared in `paper-plugin.yml`.
 * **Shopkeepers Integration**: Compatible with Shopkeepers plugin
 * **Migration System**: Automatic database migrations using Flyway
 
