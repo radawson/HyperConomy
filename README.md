@@ -33,7 +33,7 @@ The usable plugin jar is `build/libs/HyperConomy-<version>-all.jar`. Java 25 is 
 
 `./gradlew build` also increments the patch version in `gradle.properties`. Use `shadowJar` to produce a jar without changing the version.
 
-GitHub Actions runs this build on pushes to `master` and on pull requests, and uploads the `-all` jar as a build artifact.
+GitHub Actions runs this build on pushes and pull requests targeting `dev` and `master`, and uploads the `-all` jar as a build artifact. CI checks out [SimpleDataLib](https://github.com/radawson/SimpleDataLib) `dev` next to this repository so the composite Gradle build can resolve.
 
 
 ## Features
